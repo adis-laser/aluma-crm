@@ -140,6 +140,7 @@ export function DashboardScreen() {
   const leads = useApi<Lead[]>("/leads");
   const clients = useApi<Client[]>("/clients");
   const lomdas = useApi<Lomda[]>("/lomdas");
+  const [clientSearch, setClientSearch] = useState("");
 
   const clientName = (id: string) => clients.data?.find((c) => c.id === id)?.name ?? id;
 
@@ -196,11 +197,27 @@ export function DashboardScreen() {
       </section>
 
       <section className="card">
-        <h2>לקוחות</h2>
+        <div className="section-head">
+          <h2>לקוחות</h2>
+          <div className="toolbar">
+            <label className="filter">
+              חיפוש
+              <input
+                type="text"
+                value={clientSearch}
+                onChange={(e) => setClientSearch(e.target.value)}
+                placeholder="שם לקוח..."
+              />
+            </label>
+          </div>
+        </div>
         <Status state={clients}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="muted">אין לקוחות להצגה.</p>
+          {(rows) => {
+            const term = clientSearch.trim();
+            if (!term) return <p className="muted">הקלידי שם לקוח כדי לחפש.</p>;
+            const matches = rows.filter((c) => c.name.includes(term));
+            return matches.length === 0 ? (
+              <p className="muted">לא נמצאו לקוחות מתאימים.</p>
             ) : (
               <table>
                 <thead>
@@ -212,7 +229,7 @@ export function DashboardScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((c) => (
+                  {matches.map((c) => (
                     <tr key={c.id}>
                       <td>{c.name}</td>
                       <td dir="ltr">{c.taxId}</td>
@@ -222,8 +239,8 @@ export function DashboardScreen() {
                   ))}
                 </tbody>
               </table>
-            )
-          }
+            );
+          }}
         </Status>
       </section>
 
