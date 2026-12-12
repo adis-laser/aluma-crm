@@ -7,6 +7,7 @@ import { leadsRouter } from "./leads";
 import { leadsWebhookRouter } from "./leadsWebhook";
 import { lomdasRouter } from "./lomdas";
 import { morningRouter } from "./morning";
+import { priceListRouter } from "./priceList";
 import { usersRouter } from "./users";
 import { ApiError } from "./utils";
 
@@ -20,6 +21,7 @@ app.use("/api/leads", leadsRouter);
 app.use("/api/clients", clientsRouter);
 app.use("/api/lomdas/:lomdaId/morning", morningRouter);
 app.use("/api/lomdas", lomdasRouter);
+app.use("/api/price-list", priceListRouter);
 app.use("/api/users", usersRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {

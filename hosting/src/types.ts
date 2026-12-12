@@ -80,10 +80,25 @@ export interface Lead {
   createdAt: string;
 }
 
+export type ClientStatus = "אונבורדינג לקוח" | "פעילים" | "לא פעילים" | "ארכיב";
+export type ClientSubscriptionStatus = "בהמתנה" | "פעיל" | "לא פעיל" | "נשלח טופס";
+
 export interface Client {
   id: string;
   name: string;
   taxId: string;
+  status?: ClientStatus | null;
+  subscriptionStatus?: ClientSubscriptionStatus | null;
+  mainPhone?: string | null;
+  contactEmail?: string | null;
+  createdAt: string;
+}
+
+export interface ClientUpdate {
+  id: string;
+  clientId: string;
+  date: string;
+  text: string;
   createdAt: string;
 }
 
@@ -126,4 +141,26 @@ export interface AppUser {
   name: string;
   email: string;
   role: Role;
+}
+
+export interface LicensePriceRow {
+  id: string;
+  order: number;
+  name: string;
+  upTo100?: string | null;
+  upTo250?: string | null;
+  upTo350?: string | null;
+  upTo400?: string | null;
+  upTo500?: string | null;
+  upTo1000?: string | null;
+  notes?: string | null;
+}
+
+export interface LmsPriceRow {
+  id: string;
+  order: number;
+  name: string;
+  price: string;
+  extraLang?: string | null;
+  notes?: string | null;
 }

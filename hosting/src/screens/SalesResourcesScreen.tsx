@@ -1,6 +1,11 @@
+import { useState, type ChangeEvent } from "react";
+import type { LicensePriceRow, LmsPriceRow } from "../types";
+import { Status, emptyToNull, sendJson, useApi } from "./common";
+
 /**
  * עמוד "חומרי עזר" - תוכן שהועתק מתיקיית "מידע עזר למכירה" במונדיי (קישורים,
  * מחירון לומדות, מצגת הסבר), כדי שלא יהיה צורך לחזור למונדיי בשביל חומרי מכירה.
+ * מחירי הלומדות נטענים מהשרת וניתנים לעדכון ידני מהממשק.
  */
 
 const LINKS: { label: string; url: string }[] = [
@@ -13,43 +18,265 @@ const LINKS: { label: string; url: string }[] = [
   { label: "הצהרת נגישות", url: "https://hadrachot.co.il/נגישות/" },
 ];
 
-type PriceRow = {
-  name: string;
-  upTo100?: string;
-  upTo250?: string;
-  upTo350?: string;
-  upTo400?: string;
-  upTo500?: string;
-  upTo1000?: string;
-  notes?: string;
-};
+function LicensePriceTable() {
+  const rows = useApi<LicensePriceRow[]>("/price-list/license");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-const LICENSE_PRICES: PriceRow[] = [
-  { name: "בטיחות בעבודה לעובדי משרד", upTo100: "2000", upTo250: "2700 ש\"ח", upTo350: "3050", upTo400: "3200", upTo500: "3,500 ש\"ח", upTo1000: "6200ש\"ח", notes: "הנחת לומדה שניה-10%; לומדת בטיחות לעובדי משרד חינם לרוכש לומדת בטיחות בעבודה" },
-  { name: "בטיחות לעובדי מרלו\"ג-מחסן", upTo100: "3000", notes: "הנחת לומדה שניה-10%" },
-  { name: "בטיחות בעבודה מורחב", upTo100: "3,000 ש\"ח", upTo250: "4000 ש\"ח", upTo350: "4400", upTo400: "4600", upTo500: "5,000 ש\"ח", upTo1000: "6700ש\"ח", notes: "מחסנים, חומרים מסוכנים, לייזר, קרינה מייננת, מעבדות, עבודה בשטח, עבודה בשדה" },
-  { name: "מניעת הטרדה מינית", upTo100: "2200ש\"ח", upTo250: "2700 ש\"ח", upTo350: "2900", upTo400: "3000", upTo500: "3200ש\"ח", upTo1000: "5200ש\"ח", notes: "עד 50 עובדים 10% הנחה; עמותות 5% הנחה; הנחת לומדה שניה-10%" },
-  { name: "אבטחת מידע", upTo100: "2200", upTo350: "2400", upTo400: "2450", upTo500: "2,500 ש\"ח", upTo1000: "3200ש\"ח" },
-  { name: "קיימות", upTo100: "2000", upTo350: "2950", upTo400: "3150", upTo500: "3500", upTo1000: "6200" },
-  { name: "רענון נהיגה", upTo100: "2200ש\"ח", upTo350: "3450", upTo400: "3700", upTo500: "4200ש\"ח", upTo1000: "6200ש\"ח" },
-  { name: "רענון מלגזות", upTo100: "2200", upTo350: "2400", upTo400: "2450", upTo500: "2500", upTo1000: "3200ש\"ח" },
-  { name: "קרינת לייזר", upTo100: "2200ש\"ח", upTo350: "4100", upTo400: "4450", upTo500: "5200", upTo1000: "6200ש\"ח" },
-  { name: "קרינה מייננת", upTo100: "2200ש\"ח", upTo350: "4100", upTo400: "4450", upTo500: "5200ש\"ח", upTo1000: "6200ש\"ח" },
-  { name: "קוד אתי /נגישות", upTo100: "1200", upTo350: "1700", upTo400: "1800", upTo500: "2000", upTo1000: "3000", notes: "אם נרכשו עוד לומדות אפשר לתת 10% הנחה" },
-];
+  return (
+    <Status state={rows}>
+      {(data) => (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>תיאור</th>
+                <th>עד 100</th>
+                <th>עד 250</th>
+                <th>עד 350</th>
+                <th>עד 400</th>
+                <th>עד 500</th>
+                <th>עד 1000</th>
+                <th>הערות</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) =>
+                editingId === r.id ? (
+                  <LicensePriceEditRow
+                    key={r.id}
+                    row={r}
+                    onDone={(updated) => {
+                      rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                      setEditingId(null);
+                    }}
+                    onCancel={() => setEditingId(null)}
+                  />
+                ) : (
+                  <tr key={r.id}>
+                    <td>{r.name}</td>
+                    <td>{r.upTo100 ?? "-"}</td>
+                    <td>{r.upTo250 ?? "-"}</td>
+                    <td>{r.upTo350 ?? "-"}</td>
+                    <td>{r.upTo400 ?? "-"}</td>
+                    <td>{r.upTo500 ?? "-"}</td>
+                    <td>{r.upTo1000 ?? "-"}</td>
+                    <td className="muted">{r.notes ?? ""}</td>
+                    <td>
+                      <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                        עריכה
+                      </button>
+                    </td>
+                  </tr>
+                )
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Status>
+  );
+}
 
-type LmsRow = { name: string; price: string; extraLang?: string; notes?: string };
-const LMS_PRICES: LmsRow[] = [
-  { name: "בטיחות בעבודה לעובדי משרד", price: "5,000", extraLang: "מחיר לפי שפה ומורכבות" },
-  { name: "בטיחות בעבודה מורחב", price: "6,000 (קלוד) / 9,000 (סטורליין)", extraLang: "750 ש\"ח לשפה נוספת", notes: "מחסנים, חומרים מסוכנים, לייזר, קרינה מייננת, מעבדות, עבודה בשטח, עבודה בשדה" },
-  { name: "מניעת הטרדה מינית", price: "6,000", extraLang: "רוסית/אנגלית/ערבית/תאילנדית/הינדית/אמהרית - אין תוספת", notes: "להסביר שמקבלים קובץ מקור, לא קובץ עריכה - שינוי עתידי לפי שעת עבודה" },
-  { name: "אבטחת מידע", price: "5,000", extraLang: "רוסית, אנגלית 6,000" },
-  { name: "קיימות", price: "5,000" },
-  { name: "רענון נהיגה", price: "6,000", extraLang: "מחיר לפי שפה ומורכבות" },
-  { name: "רענון מלגזות", price: "6,000", extraLang: "רוסית, אנגלית 6,000" },
-  { name: "קרינת לייזר", price: "6,000", extraLang: "רוסית, אנגלית 6,000" },
-  { name: "קרינה מייננת", price: "6,000", extraLang: "רוסית, אנגלית 6,000" },
-];
+type LicensePriceFields = Omit<LicensePriceRow, "id" | "order" | "name">;
+
+function LicensePriceEditRow({
+  row,
+  onDone,
+  onCancel,
+}: {
+  row: LicensePriceRow;
+  onDone: (updated: LicensePriceRow) => void;
+  onCancel: () => void;
+}) {
+  const [values, setValues] = useState({
+    upTo100: row.upTo100 ?? "",
+    upTo250: row.upTo250 ?? "",
+    upTo350: row.upTo350 ?? "",
+    upTo400: row.upTo400 ?? "",
+    upTo500: row.upTo500 ?? "",
+    upTo1000: row.upTo1000 ?? "",
+    notes: row.notes ?? "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const set = (key: keyof typeof values) => (e: ChangeEvent<HTMLInputElement>) => {
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+  };
+
+  async function onSave() {
+    setBusy(true);
+    setError(null);
+    try {
+      const payload: LicensePriceFields = {
+        upTo100: emptyToNull(values.upTo100),
+        upTo250: emptyToNull(values.upTo250),
+        upTo350: emptyToNull(values.upTo350),
+        upTo400: emptyToNull(values.upTo400),
+        upTo500: emptyToNull(values.upTo500),
+        upTo1000: emptyToNull(values.upTo1000),
+        notes: emptyToNull(values.notes),
+      };
+      const updated = await sendJson<LicensePriceRow>(`/price-list/license/${row.id}`, "PATCH", payload);
+      onDone(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <tr>
+      <td>{row.name}</td>
+      <td>
+        <input value={values.upTo100} onChange={set("upTo100")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.upTo250} onChange={set("upTo250")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.upTo350} onChange={set("upTo350")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.upTo400} onChange={set("upTo400")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.upTo500} onChange={set("upTo500")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.upTo1000} onChange={set("upTo1000")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.notes} onChange={set("notes")} className="cell-input" />
+      </td>
+      <td className="cell-actions">
+        <button type="button" disabled={busy} onClick={onSave}>
+          {busy ? "שומר..." : "שמירה"}
+        </button>
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+          ביטול
+        </button>
+        {error && <span className="error">{error}</span>}
+      </td>
+    </tr>
+  );
+}
+
+function LmsPriceTable() {
+  const rows = useApi<LmsPriceRow[]>("/price-list/lms");
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  return (
+    <Status state={rows}>
+      {(data) => (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>תיאור</th>
+                <th>מחיר (ש"ח)</th>
+                <th>שפה נוספת</th>
+                <th>הערות</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) =>
+                editingId === r.id ? (
+                  <LmsPriceEditRow
+                    key={r.id}
+                    row={r}
+                    onDone={(updated) => {
+                      rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                      setEditingId(null);
+                    }}
+                    onCancel={() => setEditingId(null)}
+                  />
+                ) : (
+                  <tr key={r.id}>
+                    <td>{r.name}</td>
+                    <td>{r.price}</td>
+                    <td className="muted">{r.extraLang ?? ""}</td>
+                    <td className="muted">{r.notes ?? ""}</td>
+                    <td>
+                      <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                        עריכה
+                      </button>
+                    </td>
+                  </tr>
+                )
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Status>
+  );
+}
+
+function LmsPriceEditRow({
+  row,
+  onDone,
+  onCancel,
+}: {
+  row: LmsPriceRow;
+  onDone: (updated: LmsPriceRow) => void;
+  onCancel: () => void;
+}) {
+  const [values, setValues] = useState({
+    price: row.price ?? "",
+    extraLang: row.extraLang ?? "",
+    notes: row.notes ?? "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const set = (key: keyof typeof values) => (e: ChangeEvent<HTMLInputElement>) => {
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+  };
+
+  async function onSave() {
+    setBusy(true);
+    setError(null);
+    try {
+      const payload = {
+        price: values.price.trim(),
+        extraLang: emptyToNull(values.extraLang),
+        notes: emptyToNull(values.notes),
+      };
+      const updated = await sendJson<LmsPriceRow>(`/price-list/lms/${row.id}`, "PATCH", payload);
+      onDone(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <tr>
+      <td>{row.name}</td>
+      <td>
+        <input value={values.price} onChange={set("price")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.extraLang} onChange={set("extraLang")} className="cell-input" />
+      </td>
+      <td>
+        <input value={values.notes} onChange={set("notes")} className="cell-input" />
+      </td>
+      <td className="cell-actions">
+        <button type="button" disabled={busy} onClick={onSave}>
+          {busy ? "שומר..." : "שמירה"}
+        </button>
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+          ביטול
+        </button>
+        {error && <span className="error">{error}</span>}
+      </td>
+    </tr>
+  );
+}
 
 export function SalesResourcesScreen() {
   return (
@@ -77,36 +304,7 @@ export function SalesResourcesScreen() {
       <section className="card">
         <h2>מחירון לומדות - רישיון שנתי כולל מערכת ATS</h2>
         <p className="muted">תיקונים עד 2 סבבים. מעבר לפי שעות עבודה בפועל: 350 ש"ח לשעה (לא כולל מע"מ).</p>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>תיאור</th>
-                <th>עד 100</th>
-                <th>עד 250</th>
-                <th>עד 350</th>
-                <th>עד 400</th>
-                <th>עד 500</th>
-                <th>עד 1000</th>
-                <th>הערות</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LICENSE_PRICES.map((r) => (
-                <tr key={r.name}>
-                  <td>{r.name}</td>
-                  <td>{r.upTo100 ?? "-"}</td>
-                  <td>{r.upTo250 ?? "-"}</td>
-                  <td>{r.upTo350 ?? "-"}</td>
-                  <td>{r.upTo400 ?? "-"}</td>
-                  <td>{r.upTo500 ?? "-"}</td>
-                  <td>{r.upTo1000 ?? "-"}</td>
-                  <td className="muted">{r.notes ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <LicensePriceTable />
       </section>
 
       <section className="card">
@@ -119,28 +317,7 @@ export function SalesResourcesScreen() {
           <li>שינוי צבעים והתאמה לצבעי הלקוח - תוספת 4,000 ש"ח ללא מע"מ</li>
           <li>לנסות לכוון את הלקוח לשינוי מינימלי</li>
         </ul>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>תיאור</th>
-                <th>מחיר (ש"ח)</th>
-                <th>שפה נוספת</th>
-                <th>הערות</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LMS_PRICES.map((r) => (
-                <tr key={r.name}>
-                  <td>{r.name}</td>
-                  <td>{r.price}</td>
-                  <td className="muted">{r.extraLang ?? ""}</td>
-                  <td className="muted">{r.notes ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <LmsPriceTable />
       </section>
     </>
   );

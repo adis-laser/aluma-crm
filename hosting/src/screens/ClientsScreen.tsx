@@ -1,5 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { Client, Contact, Lomda } from "../types";
+import type {
+  Client,
+  ClientStatus,
+  ClientSubscriptionStatus,
+  ClientUpdate,
+  Contact,
+  Lomda,
+} from "../types";
 import {
   FormFooter,
   Status,
@@ -10,6 +17,9 @@ import {
   useSubmit,
   type FormFieldElement,
 } from "./common";
+
+const CLIENT_STATUSES: ClientStatus[] = ["אונבורדינג לקוח", "פעילים", "לא פעילים", "ארכיב"];
+const SUBSCRIPTION_STATUSES: ClientSubscriptionStatus[] = ["בהמתנה", "פעיל", "לא פעיל", "נשלח טופס"];
 
 /** לקוחות: רשימה, יצירה, ומסך פרטי לקוח (אנשי קשר ולומדות). */
 export function ClientsScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) => void }) {
@@ -90,9 +100,16 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
   );
 }
 
-type ClientValues = { name: string; taxId: string };
+type ClientValues = {
+  name: string;
+  taxId: string;
+  status: ClientStatus | "";
+  subscriptionStatus: ClientSubscriptionStatus | "";
+  mainPhone: string;
+  contactEmail: string;
+};
 
-/** טופס לקוח: יצירה (ללא client) או עדכון שם/ח.פ. */
+/** טופס לקוח: יצירה (ללא client) או עדכון פרטי הלקוח. */
 function ClientForm({
   client,
   onSaved,
@@ -105,6 +122,10 @@ function ClientForm({
   const [values, setValues] = useState<ClientValues>({
     name: client?.name ?? "",
     taxId: client?.taxId ?? "",
+    status: client?.status ?? "",
+    subscriptionStatus: client?.subscriptionStatus ?? "",
+    mainPhone: client?.mainPhone ?? "",
+    contactEmail: client?.contactEmail ?? "",
   });
   const save = useSubmit();
 
@@ -115,7 +136,14 @@ function ClientForm({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const payload = { name: values.name.trim(), taxId: values.taxId.trim() };
+    const payload = {
+      name: values.name.trim(),
+      taxId: values.taxId.trim(),
+      status: values.status || null,
+      subscriptionStatus: values.subscriptionStatus || null,
+      mainPhone: emptyToNull(values.mainPhone),
+      contactEmail: emptyToNull(values.contactEmail),
+    };
     save.submit(async () => {
       const saved = client
         ? await sendJson<Client>(`/clients/${client.id}`, "PATCH", payload)
@@ -135,6 +163,36 @@ function ClientForm({
         <label>
           ח.פ / מספר עוסק *
           <input dir="ltr" value={values.taxId} onChange={set("taxId")} required />
+        </label>
+        <label>
+          סטטוס לקוח
+          <select value={values.status} onChange={set("status")}>
+            <option value="">—</option>
+            {CLIENT_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          סטטוס מינוי
+          <select value={values.subscriptionStatus} onChange={set("subscriptionStatus")}>
+            <option value="">—</option>
+            {SUBSCRIPTION_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          טלפון ראשי
+          <input type="tel" dir="ltr" value={values.mainPhone} onChange={set("mainPhone")} />
+        </label>
+        <label>
+          אימייל ליצירת קשר
+          <input type="email" dir="ltr" value={values.contactEmail} onChange={set("contactEmail")} />
         </label>
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
@@ -156,6 +214,7 @@ function ClientDetail({
   const [addingContact, setAddingContact] = useState(false);
   const contacts = useApi<Contact[]>(`/clients/${client.id}/contacts`);
   const lomdas = useApi<Lomda[]>(`/lomdas?clientId=${encodeURIComponent(client.id)}`);
+  const updates = useApi<ClientUpdate[]>(`/clients/${client.id}/updates`);
 
   return (
     <>
@@ -166,6 +225,27 @@ function ClientDetail({
       </div>
 
       <ClientForm client={client} onSaved={setClient} />
+
+      <section className="card">
+        <h2>עדכונים</h2>
+        <ClientUpdateForm clientId={client.id} onSaved={() => updates.reload()} />
+        <Status state={updates}>
+          {(rows) =>
+            rows.length === 0 ? (
+              <p className="muted">אין עדכונים עדיין.</p>
+            ) : (
+              <ul className="update-log">
+                {rows.map((u) => (
+                  <li key={u.id}>
+                    <span className="update-log-date">{formatDate(u.date)}</span>
+                    <span className="update-log-text">{u.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </Status>
+      </section>
 
       <section className="card">
         <div className="section-head">
@@ -310,6 +390,44 @@ function ContactForm({
         איש קשר ראשי (מקבל התראות חידוש)
       </label>
       <FormFooter busy={save.busy} error={save.error} saved={false} onCancel={onCancel} />
+    </form>
+  );
+}
+
+type ClientUpdateValues = { date: string; text: string };
+
+/** הוספת עדכון חופשי עם תאריך ליומן המעקב של הלקוח. */
+function ClientUpdateForm({ clientId, onSaved }: { clientId: string; onSaved: () => void }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [values, setValues] = useState<ClientUpdateValues>({ date: today, text: "" });
+  const save = useSubmit();
+
+  const set = (key: keyof ClientUpdateValues) => (e: ChangeEvent<FormFieldElement>) => {
+    const value = e.target.value;
+    setValues((v) => ({ ...v, [key]: value }));
+  };
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const payload = { date: values.date, text: values.text.trim() };
+    save.submit(async () => {
+      await sendJson(`/clients/${clientId}/updates`, "POST", payload);
+      setValues({ date: today, text: "" });
+      onSaved();
+    });
+  }
+
+  return (
+    <form className="form-grid subform" onSubmit={onSubmit}>
+      <label>
+        תאריך *
+        <input type="date" value={values.date} onChange={set("date")} required />
+      </label>
+      <label className="wide">
+        עדכון *
+        <textarea value={values.text} onChange={set("text")} required rows={2} />
+      </label>
+      <FormFooter busy={save.busy} error={save.error} saved={save.saved} />
     </form>
   );
 }

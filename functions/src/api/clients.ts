@@ -11,6 +11,7 @@ import {
 } from "./utils";
 
 const REQUIRED_FIELDS = ["name", "taxId"];
+const UPDATE_DATE_FIELDS = ["date"];
 
 export const clientsRouter = Router();
 clientsRouter.use(requireRole(["admin", "sales"]));
@@ -68,4 +69,27 @@ clientsRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("clients", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, []));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
+/** עדכונים חופשיים עם תאריך על הלקוח (יומן מעקב), מהחדש לישן. */
+clientsRouter.get("/:id/updates", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("clients")
+    .doc(req.params.id)
+    .collection("updates")
+    .orderBy("date", "desc")
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+clientsRouter.post("/:id/updates", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const body = req.body ?? {};
+  requireFields(body, ["text", "date"]);
+  const ref = admin.firestore().collection("clients").doc(req.params.id).collection("updates").doc();
+  const data = { ...buildNew(body, UPDATE_DATE_FIELDS), id: ref.id, clientId: req.params.id };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
 });

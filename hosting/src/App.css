@@ -651,6 +651,59 @@ button.secondary:hover:not(:disabled) {
   color: var(--tone-blue-fg);
 }
 
+/* ---------- יומן עדכוני לקוח ---------- */
+
+.update-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.update-log li {
+  display: flex;
+  gap: 0.75rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.update-log li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.update-log-date {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  padding-top: 0.1rem;
+}
+
+.update-log-text {
+  white-space: pre-wrap;
+}
+
+/* ---------- עריכת מחירון בתוך טבלה ---------- */
+
+.cell-input {
+  width: 100%;
+  min-width: 70px;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
 /* ---------- עמוד חומרי עזר ---------- */
 
 .resource-links {
