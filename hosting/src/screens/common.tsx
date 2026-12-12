@@ -105,6 +105,10 @@ export function Status<T>({ state, children }: { state: ApiState<T>; children: (
   return <>{children(state.data)}</>;
 }
 
+export function formatCurrency(amount: number): string {
+  return amount.toLocaleString("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
+}
+
 export function formatDate(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);

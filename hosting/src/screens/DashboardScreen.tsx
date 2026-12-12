@@ -1,6 +1,78 @@
-import type { ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import type { Client, DashboardSummary, Lead, Lomda } from "../types";
-import { Status, formatDate, useApi } from "./common";
+import { Status, formatCurrency, formatDate, useApi } from "./common";
+
+const MONTH_NAMES = [
+  "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
+  "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
+];
+
+/** הכנסה: סכום annualPrice של לומדות שתחילת הרישיון שלהן נופלת בשנה/חודש הנבחרים. */
+function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
+  const years = useMemo(() => {
+    const set = new Set<number>([new Date().getFullYear()]);
+    for (const l of lomdas) {
+      const d = new Date(l.licenseStartDate);
+      if (!isNaN(d.getTime())) set.add(d.getFullYear());
+    }
+    return Array.from(set).sort((a, b) => b - a);
+  }, [lomdas]);
+
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState<number | "all">("all"); // 0-11, או "all" לכל השנה
+
+  const matches = useMemo(
+    () =>
+      lomdas.filter((l) => {
+        const d = new Date(l.licenseStartDate);
+        if (isNaN(d.getTime()) || d.getFullYear() !== year) return false;
+        return month === "all" || d.getMonth() === month;
+      }),
+    [lomdas, year, month]
+  );
+
+  const total = matches.reduce((sum, l) => sum + (l.annualPrice ?? 0), 0);
+
+  return (
+    <div className="card">
+      <div className="section-head">
+        <h2>הכנסה</h2>
+        <div className="filter">
+          <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <select
+            value={month}
+            onChange={(e) => setMonth(e.target.value === "all" ? "all" : Number(e.target.value))}
+          >
+            <option value="all">כל השנה</option>
+            {MONTH_NAMES.map((name, i) => (
+              <option key={i} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="card metric tone-purple">
+        <span className="metric-icon">
+          <MetricIcon tone="purple" />
+        </span>
+        <span className="metric-body">
+          <span className="metric-label">
+            הכנסה לפי תחילת רישיון {month === "all" ? `- ${year}` : `- ${MONTH_NAMES[month]} ${year}`}
+          </span>
+          <span className="metric-value">{formatCurrency(total)}</span>
+        </span>
+      </div>
+      <p className="muted">{matches.length} לומדות בתקופה זו.</p>
+    </div>
+  );
+}
 
 type Tone = "orange" | "pink" | "green" | "blue" | "purple" | "teal";
 
@@ -85,6 +157,8 @@ export function DashboardScreen() {
           )}
         </Status>
       </section>
+
+      <Status state={lomdas}>{(rows) => <RevenueCard lomdas={rows} />}</Status>
 
       <section className="card">
         <h2>לידים חדשים</h2>
