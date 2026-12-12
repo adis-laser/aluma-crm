@@ -777,6 +777,49 @@ table tr.row-link:hover td {
   background: #f7f9fc;
 }
 
+.contact-actions {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.contact-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  text-decoration: none;
+  flex: none;
+}
+
+.contact-action.call {
+  background: var(--accent);
+}
+
+.contact-action.sms {
+  background: #6b7280;
+}
+
+.contact-action.whatsapp {
+  background: #25d366;
+}
+
+.contact-action:hover {
+  filter: brightness(1.1);
+}
+
+.field-with-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-with-actions input {
+  flex: 1;
+}
+
 /* נקודת סטטוס צבעונית, לשימוש עתידי ליד ערכי סטטוס בטבלאות */
 .status-dot {
   display: inline-block;

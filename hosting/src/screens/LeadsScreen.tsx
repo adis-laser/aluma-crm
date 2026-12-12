@@ -20,6 +20,62 @@ function formatDateTime(iso?: string | null): string {
   return isNaN(d.getTime()) ? "—" : d.toLocaleString("he-IL");
 }
 
+/** ממיר מספר טלפון ישראלי מקומי (05X...) לפורמט בינלאומי ל-wa.me (ללא +). */
+function phoneToIntl(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.startsWith("0") ? "972" + digits.slice(1) : digits;
+}
+
+function IconPhoneCall() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+    </svg>
+  );
+}
+
+function IconSms() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 5h16v11H8l-4 4V5Z" />
+      <path d="M8 10h8" />
+    </svg>
+  );
+}
+
+function IconWhatsapp() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 20l1.3-3.8A8 8 0 1 1 8.5 19L4 20Z" />
+      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5" />
+    </svg>
+  );
+}
+
+/** שלושה קישורי פעולה מהירה על מספר טלפון: שיחה, SMS, ווצאפ. */
+function ContactActions({ phone }: { phone: string }) {
+  return (
+    <span className="contact-actions" onClick={(e) => e.stopPropagation()}>
+      <a className="contact-action call" href={`tel:${phone}`} title="התקשרות" aria-label="התקשרות">
+        <IconPhoneCall />
+      </a>
+      <a className="contact-action sms" href={`sms:${phone}`} title="SMS" aria-label="SMS">
+        <IconSms />
+      </a>
+      <a
+        className="contact-action whatsapp"
+        href={`https://wa.me/${phoneToIntl(phone)}`}
+        target="_blank"
+        rel="noreferrer"
+        title="ווצאפ"
+        aria-label="ווצאפ"
+      >
+        <IconWhatsapp />
+      </a>
+    </span>
+  );
+}
+
 /** לידים: רשימה עם סינון לפי סטטוס, ומסך יצירה/עריכה. */
 export function LeadsScreen() {
   const [filter, setFilter] = useState("");
@@ -108,6 +164,7 @@ function LeadTable({
                 <th>סטטוס</th>
                 <th>פולואפ</th>
                 <th>נוצר בתאריך</th>
+                <th>פעולות</th>
               </tr>
             </thead>
             <tbody>
@@ -121,6 +178,7 @@ function LeadTable({
                   <td>{l.status}</td>
                   <td>{formatDate(l.followUpDate)}</td>
                   <td>{formatDate(l.createdAt)}</td>
+                  <td>{l.phone && <ContactActions phone={l.phone} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -232,7 +290,10 @@ function LeadForm({
         </label>
         <label>
           טלפון
-          <input type="tel" dir="ltr" value={values.phone} onChange={set("phone")} />
+          <span className="field-with-actions">
+            <input type="tel" dir="ltr" value={values.phone} onChange={set("phone")} />
+            {lead?.phone && <ContactActions phone={lead.phone} />}
+          </span>
         </label>
         <label>
           אימייל
