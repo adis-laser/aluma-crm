@@ -496,6 +496,16 @@ button.danger:hover:not(:disabled) {
   color: var(--tone-blue-fg);
 }
 
+.badge-success {
+  background: var(--tone-green-bg);
+  color: var(--tone-green-fg);
+}
+
+.badge-purple {
+  background: var(--tone-purple-bg);
+  color: var(--tone-purple-fg);
+}
+
 .attention-list {
   list-style: none;
   margin: 0;

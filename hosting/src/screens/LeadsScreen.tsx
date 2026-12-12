@@ -20,6 +20,18 @@ function formatDateTime(iso?: string | null): string {
   return isNaN(d.getTime()) ? "—" : d.toLocaleString("he-IL");
 }
 
+const LEAD_STATUS_BADGE: Record<string, string> = {
+  "ליד חדש": "badge-neutral",
+  "ממתין לפגישה/פולואפ": "badge-warning",
+  "נשלחה הצעת מחיר": "badge-purple",
+  "הומר ללקוח קבוע": "badge-success",
+  "קר / לא רלוונטי": "badge-danger",
+};
+
+function LeadStatusBadge({ status }: { status: string }) {
+  return <span className={`badge ${LEAD_STATUS_BADGE[status] ?? "badge-neutral"}`}>{status}</span>;
+}
+
 /** ממיר מספר טלפון ישראלי מקומי (05X...) לפורמט בינלאומי ל-wa.me (ללא +). */
 function phoneToIntl(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -175,7 +187,9 @@ function LeadTable({
                   <td dir="ltr">{l.phone ?? "—"}</td>
                   <td dir="ltr">{l.email ?? "—"}</td>
                   <td>{l.source}</td>
-                  <td>{l.status}</td>
+                  <td>
+                    <LeadStatusBadge status={l.status} />
+                  </td>
                   <td>{formatDate(l.followUpDate)}</td>
                   <td>{formatDate(l.createdAt)}</td>
                   <td>{l.phone && <ContactActions phone={l.phone} />}</td>
