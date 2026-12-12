@@ -6,6 +6,7 @@ import { dashboardRouter } from "./dashboard";
 import { leadsRouter } from "./leads";
 import { lomdasRouter } from "./lomdas";
 import { morningRouter } from "./morning";
+import { usersRouter } from "./users";
 import { ApiError } from "./utils";
 
 const app = express();
@@ -17,6 +18,7 @@ app.use("/api/leads", leadsRouter);
 app.use("/api/clients", clientsRouter);
 app.use("/api/lomdas/:lomdaId/morning", morningRouter);
 app.use("/api/lomdas", lomdasRouter);
+app.use("/api/users", usersRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ApiError) {
