@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { ErrorRequestHandler } from "express";
 import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
+import { dashboardRouter } from "./dashboard";
 import { leadsRouter } from "./leads";
 import { lomdasRouter } from "./lomdas";
 import { morningRouter } from "./morning";
@@ -11,6 +12,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.use("/api/dashboard", dashboardRouter);
 app.use("/api/leads", leadsRouter);
 app.use("/api/clients", clientsRouter);
 app.use("/api/lomdas/:lomdaId/morning", morningRouter);

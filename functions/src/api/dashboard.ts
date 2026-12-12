@@ -1,7 +1,7 @@
+import { Router } from "express";
 import * as admin from "firebase-admin";
-import { onRequest } from "firebase-functions/v2/https";
-import { AuthError, authorize } from "../api/auth";
-import { ApiError } from "../api/utils";
+import { requireRole } from "./auth";
+import { ApiError } from "./utils";
 
 /** אזור הזמן של העסק: גבולות החודש נקבעים לפי שעון ישראל, לא לפי UTC של השרת. */
 const BUSINESS_TZ = "Asia/Jerusalem";
@@ -121,16 +121,9 @@ async function buildSummary(query: Record<string, unknown>) {
   };
 }
 
-export const dashboardSummary = onRequest(async (req, res) => {
-  try {
-    await authorize(req.headers.authorization, ["admin", "sales"]);
-    res.json(await buildSummary(req.query));
-  } catch (err) {
-    if (err instanceof AuthError || err instanceof ApiError) {
-      res.status(err.status).json({ error: err.message });
-      return;
-    }
-    console.error(err);
-    res.status(500).json({ error: "שגיאת שרת" });
-  }
+/** GET /api/dashboard - מדדי הדשבורד המסכם. */
+export const dashboardRouter = Router();
+dashboardRouter.use(requireRole(["admin", "sales"]));
+dashboardRouter.get("/", async (req, res) => {
+  res.json(await buildSummary(req.query));
 });

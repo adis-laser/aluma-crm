@@ -13,4 +13,3 @@ export const health = onRequest((_req, res) => {
 });
 
 export { api } from "./api";
-export { dashboardSummary } from "./dashboard";
