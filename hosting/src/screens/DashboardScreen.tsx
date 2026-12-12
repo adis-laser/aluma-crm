@@ -87,11 +87,12 @@ export function DashboardScreen() {
       </section>
 
       <section className="card">
-        <h2>לידים</h2>
+        <h2>לידים חדשים</h2>
         <Status state={leads}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="muted">אין לידים להצגה.</p>
+          {(allRows) => {
+            const rows = allRows.filter((l) => l.status === "ליד חדש");
+            return rows.length === 0 ? (
+              <p className="muted">אין לידים חדשים להצגה.</p>
             ) : (
               <table>
                 <thead>
@@ -100,7 +101,6 @@ export function DashboardScreen() {
                     <th>איש קשר</th>
                     <th>טלפון</th>
                     <th>מקור</th>
-                    <th>סטטוס</th>
                     <th>נוצר בתאריך</th>
                   </tr>
                 </thead>
@@ -111,14 +111,13 @@ export function DashboardScreen() {
                       <td>{l.contactName ?? "—"}</td>
                       <td dir="ltr">{l.phone ?? "—"}</td>
                       <td>{l.source}</td>
-                      <td>{l.status}</td>
                       <td>{formatDate(l.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )
-          }
+            );
+          }}
         </Status>
       </section>
 
