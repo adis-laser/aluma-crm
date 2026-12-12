@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactElement } from "react";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -17,15 +17,81 @@ import { UsersScreen } from "./screens/UsersScreen";
 
 type View = "dashboard" | "leads" | "clients" | "lomdas" | "users";
 
-const TABS: { view: View; label: string }[] = [
-  { view: "dashboard", label: "דשבורד" },
-  { view: "leads", label: "לידים" },
-  { view: "clients", label: "לקוחות" },
-  { view: "lomdas", label: "לומדות" },
+function IconDashboard() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </svg>
+  );
+}
+
+function IconLeads() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 3v12" />
+      <path d="M6 9l6-6 6 6" />
+      <path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+    </svg>
+  );
+}
+
+function IconClients() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="9" cy="8" r="3" />
+      <path d="M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6" />
+      <circle cx="17" cy="8" r="2.5" />
+      <path d="M16.5 14.3c2.6.6 4.5 2.7 4.5 5.7" />
+    </svg>
+  );
+}
+
+function IconLomdas() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
+      <path d="M8 3v15" />
+    </svg>
+  );
+}
+
+function IconUsers() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="9" cy="7" r="3.2" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <circle cx="18" cy="8" r="2.2" />
+      <path d="M15.5 14.5c2.4.5 4.5 2.4 4.5 5.5" />
+    </svg>
+  );
+}
+
+function IconLogout() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M15 17l5-5-5-5" />
+      <path d="M20 12H9" />
+      <path d="M12 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6" />
+    </svg>
+  );
+}
+
+const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
+  { view: "dashboard", label: "דשבורד", icon: IconDashboard },
+  { view: "leads", label: "לידים", icon: IconLeads },
+  { view: "clients", label: "לקוחות", icon: IconClients },
+  { view: "lomdas", label: "לומדות", icon: IconLomdas },
 ];
 
 // לשונית ניהול משתמשים - מוצגת רק לאדמין
-const USERS_TAB: { view: View; label: string } = { view: "users", label: "משתמשים" };
+const USERS_TAB: { view: View; label: string; icon: () => ReactElement } = {
+  view: "users",
+  label: "משתמשים",
+  icon: IconUsers,
+};
 
 function SignIn() {
   const [email, setEmail] = useState("");
@@ -89,7 +155,7 @@ function SignIn() {
   );
 }
 
-function Shell({ role }: { role: Role | null }) {
+function Shell({ role, user }: { role: Role | null; user: User }) {
   const [view, setView] = useState<View>("dashboard");
   // לומדה שנפתחה מתוך מסך לקוח - נטענת בלשונית הלומדות
   const [lomdaId, setLomdaId] = useState<string | null>(null);
@@ -106,35 +172,46 @@ function Shell({ role }: { role: Role | null }) {
   }
 
   return (
-    <main className="dashboard">
-      <header className="topbar">
-        <div className="brand-nav">
-          <h1>Aluma CRM</h1>
-          <nav className="tabs">
-            {tabs.map((t) => (
-              <button
-                key={t.view}
-                type="button"
-                className={"tab" + (view === t.view ? " active" : "")}
-                aria-current={view === t.view ? "page" : undefined}
-                onClick={() => changeView(t.view)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <span className="logo-badge">A</span>
+          Aluma CRM
         </div>
-        <button type="button" className="secondary" onClick={() => signOut(auth)}>
-          יציאה
-        </button>
-      </header>
+        <nav className="sidebar-nav">
+          {tabs.map((t) => (
+            <button
+              key={t.view}
+              type="button"
+              className={"nav-item" + (view === t.view ? " active" : "")}
+              aria-current={view === t.view ? "page" : undefined}
+              onClick={() => changeView(t.view)}
+            >
+              <t.icon />
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="sidebar-user">
+            שלום,
+            <strong>{user.displayName ?? user.email}</strong>
+          </div>
+          <button type="button" onClick={() => signOut(auth)}>
+            <IconLogout />
+            יציאה
+          </button>
+        </div>
+      </aside>
 
-      {view === "dashboard" && <DashboardScreen />}
-      {view === "leads" && <LeadsScreen />}
-      {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
-      {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
-      {view === "users" && role === "admin" && <UsersScreen />}
-    </main>
+      <main className="main">
+        {view === "dashboard" && <DashboardScreen />}
+        {view === "leads" && <LeadsScreen />}
+        {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
+        {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
+        {view === "users" && role === "admin" && <UsersScreen />}
+      </main>
+    </div>
   );
 }
 
@@ -167,5 +244,5 @@ export default function App() {
   }, [user]);
 
   if (user === undefined) return <div className="center"><p className="muted">טוען...</p></div>;
-  return user ? <Shell role={role} /> : <SignIn />;
+  return user ? <Shell role={role} user={user} /> : <SignIn />;
 }

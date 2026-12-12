@@ -1,7 +1,33 @@
 :root {
-  font-family: system-ui, "Segoe UI", Arial, sans-serif;
-  color: #1f2933;
-  background: #f4f6f8;
+  --navy: #16213a;
+  --navy-light: #1f2d4d;
+  --navy-border: #2a3a5c;
+  --accent: #2f80ed;
+  --accent-dark: #1d64c9;
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --border: #e5e9f2;
+  --text: #1f2933;
+  --muted: #6b7785;
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  --tone-orange-bg: #fff1e6;
+  --tone-orange-fg: #f2994a;
+  --tone-pink-bg: #fdeaf0;
+  --tone-pink-fg: #eb5b88;
+  --tone-green-bg: #e8f8f0;
+  --tone-green-fg: #27ae60;
+  --tone-blue-bg: #e8f2fe;
+  --tone-blue-fg: #2f80ed;
+  --tone-purple-bg: #f1ebfc;
+  --tone-purple-fg: #9b51e0;
+  --tone-teal-bg: #e6f7f6;
+  --tone-teal-fg: #16a394;
+
+  font-family: "Rubik", system-ui, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
   line-height: 1.5;
 }
 
@@ -14,14 +40,18 @@ body {
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
   margin: 0;
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   margin: 0 0 0.75rem;
 }
+
+/* ---------- מצבי טעינה / כניסה ---------- */
 
 .center {
   min-height: 100vh;
@@ -29,13 +59,7 @@ h2 {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid #d9e0e6;
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
+  background: var(--bg);
 }
 
 .login {
@@ -44,6 +68,11 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+}
+
+.login h1 {
+  color: var(--navy);
+  margin-bottom: 0.25rem;
 }
 
 .login label {
@@ -55,18 +84,36 @@ h2 {
 
 .divider {
   text-align: center;
-  color: #6b7785;
+  color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* ---------- אלמנטים כלליים ---------- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  box-shadow: 0 1px 2px rgba(22, 33, 58, 0.04);
 }
 
 input,
 select,
 textarea {
   font: inherit;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid #b8c2cc;
-  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #d3d9e3;
+  border-radius: var(--radius-sm);
   background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
 }
 
 textarea {
@@ -76,12 +123,18 @@ textarea {
 
 button {
   font: inherit;
-  padding: 0.55rem 1rem;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
   border: none;
-  border-radius: 6px;
-  background: #1d4ed8;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
   color: #fff;
   cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-dark);
 }
 
 button:disabled {
@@ -90,8 +143,12 @@ button:disabled {
 }
 
 button.secondary {
-  background: #e5e9ee;
-  color: #1f2933;
+  background: #eef1f6;
+  color: var(--text);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #e2e7f0;
 }
 
 .error {
@@ -100,49 +157,139 @@ button.secondary {
 }
 
 .muted {
-  color: #6b7785;
+  color: var(--muted);
   margin: 0;
 }
 
-.dashboard {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.25rem;
+/* ---------- מעטפת האפליקציה: סיידבר + תוכן ---------- */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 236px;
+  flex-shrink: 0;
+  background: var(--navy);
+  color: #cdd5e5;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.9rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem 1.5rem;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.sidebar-brand .logo-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #a9b3c7;
+  font-weight: 500;
+  text-align: right;
+  width: 100%;
+}
+
+.nav-item svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.nav-item:hover:not(:disabled) {
+  background: var(--navy-light);
+  color: #fff;
+}
+
+.nav-item.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.nav-item.active svg {
+  opacity: 1;
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--navy-border);
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sidebar-user {
+  font-size: 0.85rem;
+  color: #a9b3c7;
+  padding: 0 0.6rem;
+}
+
+.sidebar-user strong {
+  display: block;
+  color: #fff;
+  font-size: 0.92rem;
+}
+
+.sidebar-footer button {
+  background: var(--navy-light);
+  color: #cdd5e5;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.sidebar-footer button:hover:not(:disabled) {
+  background: var(--navy-border);
+  color: #fff;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem 1.75rem 2.5rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
 }
 
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.brand-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-
-button.tab {
-  background: transparent;
-  color: #1f2933;
-}
-
-button.tab.active {
-  background: #1d4ed8;
-  color: #fff;
-}
+/* ---------- כרטיסי מדדים (KPI) ---------- */
 
 .metrics {
   display: grid;
@@ -152,21 +299,82 @@ button.tab.active {
 
 .metric {
   display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: var(--tone-blue-bg);
+}
+
+.metric-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--tone-blue-fg);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metric-body {
+  display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
 .metric-label {
-  color: #6b7785;
-  font-size: 0.9rem;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 .metric-value {
-  font-size: 2rem;
+  font-size: 1.6rem;
   font-weight: 700;
+  color: var(--text);
 }
 
-.dashboard section.card {
+.metric.tone-orange {
+  background: var(--tone-orange-bg);
+}
+.metric.tone-orange .metric-icon {
+  background: var(--tone-orange-fg);
+}
+.metric.tone-pink {
+  background: var(--tone-pink-bg);
+}
+.metric.tone-pink .metric-icon {
+  background: var(--tone-pink-fg);
+}
+.metric.tone-green {
+  background: var(--tone-green-bg);
+}
+.metric.tone-green .metric-icon {
+  background: var(--tone-green-fg);
+}
+.metric.tone-blue {
+  background: var(--tone-blue-bg);
+}
+.metric.tone-blue .metric-icon {
+  background: var(--tone-blue-fg);
+}
+.metric.tone-purple {
+  background: var(--tone-purple-bg);
+}
+.metric.tone-purple .metric-icon {
+  background: var(--tone-purple-fg);
+}
+.metric.tone-teal {
+  background: var(--tone-teal-bg);
+}
+.metric.tone-teal .metric-icon {
+  background: var(--tone-teal-fg);
+}
+
+/* ---------- טבלאות ---------- */
+
+.dashboard section.card,
+section.card {
   overflow-x: auto;
 }
 
@@ -179,15 +387,36 @@ table {
 th,
 td {
   text-align: right;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid #e5e9ee;
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 th {
-  color: #6b7785;
+  color: var(--muted);
   font-weight: 600;
+  font-size: 0.82rem;
 }
+
+table tr.row-link {
+  cursor: pointer;
+}
+
+table tr.row-link:hover td {
+  background: #f7f9fc;
+}
+
+/* נקודת סטטוס צבעונית, לשימוש עתידי ליד ערכי סטטוס בטבלאות */
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 0.4rem;
+  background: var(--tone-green-fg);
+}
+
+/* ---------- כותרות מקטע / סרגלי כלים ---------- */
 
 .section-head {
   display: flex;
@@ -216,6 +445,8 @@ th {
   font-size: 0.9rem;
 }
 
+/* ---------- טפסים ---------- */
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -242,7 +473,7 @@ th {
 .form-grid.subform {
   margin-bottom: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #e5e9ee;
+  border-bottom: 1px solid var(--border);
 }
 
 .form-actions {
@@ -251,12 +482,4 @@ th {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6rem;
-}
-
-table tr.row-link {
-  cursor: pointer;
-}
-
-table tr.row-link:hover td {
-  background: #f4f6f8;
 }
