@@ -1,4 +1,58 @@
-// טיפוסים מינימליים לתצוגה - משקפים את אובייקטי ה-API (ראו functions/src/types).
+// טיפוסים לתצוגה - משקפים את אובייקטי ה-API (ראו functions/src/types).
+
+// ערכי ה-select - זהים לאיחודים ב-functions/src/types.
+export const LEAD_SOURCES = [
+  "אתר",
+  "טופס באתר",
+  "וואטסאפ",
+  "פייסבוק",
+  "יוטיוב",
+  "המלצה/הפניה",
+  "קמפיין",
+  "מייל",
+  "לקוח קיים",
+] as const;
+
+export const LEAD_STATUSES = [
+  "ליד חדש",
+  "ממתין לפגישה/פולואפ",
+  "נשלחה הצעת מחיר",
+  "הומר ללקוח קבוע",
+  "קר / לא רלוונטי",
+] as const;
+
+export const LMS_SYSTEMS = ["ATS", "Three", "SCORM"] as const;
+
+export const LOMDA_STATUSES = [
+  "יצירת לומדה וביצוע התאמות",
+  "בדיקת מערכות",
+  "פעיל",
+  "לא פעיל",
+  "בשירות",
+  "יצירה ללא אוטומציה",
+  "נדרש לחדש",
+  "חידוש לומדה",
+  "נשלח מייל עם הצעה לחידוש",
+] as const;
+
+export const TASK_STATUSES = [
+  "בעבודה/דורש התייחסות",
+  "בוצע",
+  "כרגע לא לשלוח",
+  "רכישה אין צורך",
+] as const;
+
+export type LeadSource = (typeof LEAD_SOURCES)[number];
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+export type LmsSystem = (typeof LMS_SYSTEMS)[number];
+export type LomdaStatus = (typeof LOMDA_STATUSES)[number];
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type TaskType =
+  | "התאמת לומדה"
+  | "הכנת טופס ללקוח"
+  | "העלאה לשרת"
+  | "ולידציה"
+  | "שליחת חשבונית עסקה";
 
 export interface DashboardSummary {
   month: { from: string; to: string };
@@ -12,10 +66,13 @@ export interface DashboardSummary {
 export interface Lead {
   id: string;
   companyName: string;
-  contactName?: string;
-  phone?: string;
-  source: string;
-  status: string;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  source: LeadSource;
+  status: LeadStatus;
+  notes?: string | null;
+  followUpDate?: string | null;
   createdAt: string;
 }
 
@@ -26,13 +83,35 @@ export interface Client {
   createdAt: string;
 }
 
+export interface Contact {
+  id: string;
+  clientId: string;
+  name: string;
+  role?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  isPrimary: boolean;
+}
+
 export interface Lomda {
   id: string;
   clientId: string;
   type: string;
-  userCount?: number;
-  lmsSystem: string;
-  status: string;
+  userCount?: number | null;
+  annualPrice?: number | null;
+  paymentFrequency?: string | null;
   licenseStartDate: string;
   licenseEndDate: string;
+  openTargetDate?: string | null;
+  dealClosedDate?: string | null;
+  lmsSystem: LmsSystem;
+  status: LomdaStatus;
+  createdAt?: string;
+}
+
+export interface LomdaTask {
+  id: string;
+  lomdaId: string;
+  type: TaskType;
+  status: TaskStatus;
 }

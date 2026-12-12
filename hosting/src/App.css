@@ -53,11 +53,19 @@ h2 {
   font-size: 0.9rem;
 }
 
-input {
+input,
+select,
+textarea {
   font: inherit;
   padding: 0.5rem 0.6rem;
   border: 1px solid #b8c2cc;
   border-radius: 6px;
+  background: #fff;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 4.5rem;
 }
 
 button {
@@ -103,6 +111,31 @@ button.secondary {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+button.tab {
+  background: transparent;
+  color: #1f2933;
+}
+
+button.tab.active {
+  background: #1d4ed8;
+  color: #fff;
 }
 
 .metrics {
@@ -148,4 +181,76 @@ td {
 th {
   color: #6b7785;
   font-weight: 600;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem 1rem;
+}
+
+.form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.form-grid label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-grid .wide {
+  grid-column: 1 / -1;
+}
+
+.form-grid.subform {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e9ee;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+table tr.row-link {
+  cursor: pointer;
+}
+
+table tr.row-link:hover td {
+  background: #f4f6f8;
 }

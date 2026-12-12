@@ -1,0 +1,140 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { apiFetch } from "../api";
+
+export interface ApiState<T> {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+}
+
+export interface Api<T> extends ApiState<T> {
+  reload: () => void;
+  /** עדכון הנתונים המקומיים אחרי כתיבה מוצלחת, בלי קריאה נוספת לשרת. */
+  mutate: (update: (prev: T) => T) => void;
+}
+
+export type FormFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** טעינת נתונים מה-API עם מצב טעינה ושגיאה. */
+export function useApi<T>(path: string): Api<T> {
+  const [reloadKey, setReloadKey] = useState(0);
+  const [state, setState] = useState<ApiState<T>>({ data: null, error: null, loading: true });
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({ data: null, error: null, loading: true });
+    apiFetch<T>(path)
+      .then((data) => {
+        if (!cancelled) setState({ data, error: null, loading: false });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setState({ data: null, error: err instanceof Error ? err.message : String(err), loading: false });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, reloadKey]);
+
+  return {
+    ...state,
+    reload: () => setReloadKey((k) => k + 1),
+    mutate: (update) => setState((s) => (s.data === null ? s : { ...s, data: update(s.data) })),
+  };
+}
+
+/** קריאת כתיבה (POST/PATCH) עם גוף JSON. */
+export function sendJson<T>(path: string, method: "POST" | "PATCH", body: unknown): Promise<T> {
+  return apiFetch<T>(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** שליחת טופס עם מצב שליחה, הודעת שגיאה והודעת הצלחה. */
+export function useSubmit() {
+  const [state, setState] = useState({ busy: false, error: null as string | null, saved: false });
+
+  async function submit(action: () => Promise<void>) {
+    setState({ busy: true, error: null, saved: false });
+    try {
+      await action();
+      setState({ busy: false, error: null, saved: true });
+    } catch (err) {
+      setState({ busy: false, error: err instanceof Error ? err.message : String(err), saved: false });
+    }
+  }
+
+  return { ...state, submit };
+}
+
+export function FormFooter({
+  busy,
+  error,
+  saved,
+  onCancel,
+}: {
+  busy: boolean;
+  error: string | null;
+  saved: boolean;
+  onCancel?: () => void;
+}) {
+  return (
+    <div className="form-actions">
+      <button type="submit" disabled={busy}>
+        {busy ? "שומר..." : "שמירה"}
+      </button>
+      {onCancel && (
+        <button type="button" className="secondary" onClick={onCancel}>
+          ביטול
+        </button>
+      )}
+      {saved && !error && <span className="muted">נשמר.</span>}
+      {error && <p className="error" role="alert">שגיאה: {error}</p>}
+    </div>
+  );
+}
+
+/** מצב טעינה/שגיאה אחיד לכל טבלה. */
+export function Status<T>({ state, children }: { state: ApiState<T>; children: (data: T) => ReactNode }) {
+  if (state.loading) return <p className="muted">טוען...</p>;
+  if (state.error) return <p className="error" role="alert">שגיאה: {state.error}</p>;
+  if (!state.data) return null;
+  return <>{children(state.data)}</>;
+}
+
+export function formatDate(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("he-IL");
+}
+
+/** ערך לשדה date של HTML לפי התאריך המקומי של תאריך ISO. */
+export function isoToDateInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** שדה date ריק נשלח כ-null; ערך אחר נשלח כחצות מקומי בפורמט ISO. */
+export function dateInputToIso(value: string): string | null {
+  if (!value) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y, m - 1, d).toISOString();
+}
+
+export function numberToInput(v?: number | null): string {
+  return v == null ? "" : String(v);
+}
+
+export function numberOrNull(v: string): number | null {
+  return v.trim() === "" ? null : Number(v);
+}
+
+export function emptyToNull(v: string): string | null {
+  return v.trim() === "" ? null : v.trim();
+}

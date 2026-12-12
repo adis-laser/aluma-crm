@@ -1,0 +1,337 @@
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  LMS_SYSTEMS,
+  LOMDA_STATUSES,
+  TASK_STATUSES,
+  type Client,
+  type Lomda,
+  type LomdaTask,
+  type TaskStatus,
+} from "../types";
+import {
+  FormFooter,
+  Status,
+  dateInputToIso,
+  emptyToNull,
+  formatDate,
+  isoToDateInput,
+  numberOrNull,
+  numberToInput,
+  sendJson,
+  useApi,
+  useSubmit,
+  type FormFieldElement,
+} from "./common";
+
+/** לומדות: רשימה, יצירה ומסך פרטי לומדה. הלומדה הנבחרת נשמרת ב-App כדי שאפשר לפתוח אותה מלקוח. */
+export function LomdasScreen({
+  selectedId,
+  onSelect,
+}: {
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const clients = useApi<Client[]>("/clients");
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <Status state={clients}>
+      {(clientRows) => {
+        if (selectedId) {
+          return <LomdaDetail key={selectedId} id={selectedId} clients={clientRows} onBack={() => onSelect(null)} />;
+        }
+        if (creating) {
+          return (
+            <LomdaForm clients={clientRows} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />
+          );
+        }
+        return <LomdaList clients={clientRows} onCreate={() => setCreating(true)} onOpen={onSelect} />;
+      }}
+    </Status>
+  );
+}
+
+function LomdaList({
+  clients,
+  onCreate,
+  onOpen,
+}: {
+  clients: Client[];
+  onCreate: () => void;
+  onOpen: (id: string) => void;
+}) {
+  const lomdas = useApi<Lomda[]>("/lomdas");
+  const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "—";
+
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2>לומדות</h2>
+        <button type="button" onClick={onCreate}>
+          לומדה חדשה
+        </button>
+      </div>
+      <Status state={lomdas}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין לומדות להצגה.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>לקוח</th>
+                  <th>סוג לומדה</th>
+                  <th>מערכת LMS</th>
+                  <th>סטטוס</th>
+                  <th>תחילת רישיון</th>
+                  <th>סיום רישיון</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((l) => (
+                  <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
+                    <td>{clientName(l.clientId)}</td>
+                    <td>{l.type}</td>
+                    <td>{l.lmsSystem}</td>
+                    <td>{l.status}</td>
+                    <td>{formatDate(l.licenseStartDate)}</td>
+                    <td>{formatDate(l.licenseEndDate)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+      </Status>
+    </section>
+  );
+}
+
+function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; onBack: () => void }) {
+  const lomda = useApi<Lomda>(`/lomdas/${id}`);
+
+  return (
+    <Status state={lomda}>
+      {(l) => (
+        <>
+          <div className="toolbar">
+            <button type="button" className="secondary" onClick={onBack}>
+              חזרה לרשימה
+            </button>
+          </div>
+          <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
+          <LomdaTasks lomdaId={l.id} />
+        </>
+      )}
+    </Status>
+  );
+}
+
+type LomdaValues = {
+  clientId: string;
+  type: string;
+  userCount: string;
+  annualPrice: string;
+  paymentFrequency: string;
+  licenseStartDate: string;
+  licenseEndDate: string;
+  openTargetDate: string;
+  dealClosedDate: string;
+  lmsSystem: string;
+  status: string;
+};
+
+/** טופס לומדה: יצירה (ללא lomda) או עדכון. */
+function LomdaForm({
+  lomda,
+  clients,
+  onSaved,
+  onCancel,
+}: {
+  lomda?: Lomda;
+  clients: Client[];
+  onSaved: (lomda: Lomda) => void;
+  onCancel?: () => void;
+}) {
+  const [values, setValues] = useState<LomdaValues>({
+    clientId: lomda?.clientId ?? "",
+    type: lomda?.type ?? "",
+    userCount: numberToInput(lomda?.userCount),
+    annualPrice: numberToInput(lomda?.annualPrice),
+    paymentFrequency: lomda?.paymentFrequency ?? "",
+    licenseStartDate: isoToDateInput(lomda?.licenseStartDate),
+    licenseEndDate: isoToDateInput(lomda?.licenseEndDate),
+    openTargetDate: isoToDateInput(lomda?.openTargetDate),
+    dealClosedDate: isoToDateInput(lomda?.dealClosedDate),
+    lmsSystem: lomda?.lmsSystem ?? "",
+    status: lomda?.status ?? "",
+  });
+  const [createTasks, setCreateTasks] = useState(false);
+  const save = useSubmit();
+
+  const set = (key: keyof LomdaValues) => (e: ChangeEvent<FormFieldElement>) => {
+    const value = e.target.value;
+    setValues((v) => ({ ...v, [key]: value }));
+  };
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const payload = {
+      clientId: values.clientId,
+      type: values.type.trim(),
+      userCount: numberOrNull(values.userCount),
+      annualPrice: numberOrNull(values.annualPrice),
+      paymentFrequency: emptyToNull(values.paymentFrequency),
+      licenseStartDate: dateInputToIso(values.licenseStartDate),
+      licenseEndDate: dateInputToIso(values.licenseEndDate),
+      openTargetDate: dateInputToIso(values.openTargetDate),
+      dealClosedDate: dateInputToIso(values.dealClosedDate),
+      lmsSystem: values.lmsSystem,
+      status: values.status,
+    };
+    save.submit(async () => {
+      const saved = lomda
+        ? await sendJson<Lomda>(`/lomdas/${lomda.id}`, "PATCH", payload)
+        : await sendJson<Lomda>("/lomdas", "POST", { ...payload, createTasks });
+      onSaved(saved);
+    });
+  }
+
+  return (
+    <section className="card">
+      <h2>{lomda ? "פרטי לומדה" : "לומדה חדשה"}</h2>
+      <form className="form-grid" onSubmit={onSubmit}>
+        <label>
+          לקוח *
+          <select value={values.clientId} onChange={set("clientId")} required>
+            <option value="">בחירה...</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          סוג לומדה *
+          <input value={values.type} onChange={set("type")} required />
+        </label>
+        <label>
+          מספר משתמשים
+          <input type="number" min={0} value={values.userCount} onChange={set("userCount")} />
+        </label>
+        <label>
+          מחיר שנתי
+          <input type="number" min={0} value={values.annualPrice} onChange={set("annualPrice")} />
+        </label>
+        <label>
+          תדירות תשלום
+          <input value={values.paymentFrequency} onChange={set("paymentFrequency")} />
+        </label>
+        <label>
+          מערכת LMS *
+          <select value={values.lmsSystem} onChange={set("lmsSystem")} required>
+            <option value="">בחירה...</option>
+            {LMS_SYSTEMS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          סטטוס *
+          <select value={values.status} onChange={set("status")} required>
+            <option value="">בחירה...</option>
+            {LOMDA_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          תחילת רישיון *
+          <input type="date" value={values.licenseStartDate} onChange={set("licenseStartDate")} required />
+        </label>
+        <label>
+          סיום רישיון *
+          <input type="date" value={values.licenseEndDate} onChange={set("licenseEndDate")} required />
+        </label>
+        <label>
+          תאריך יעד לפתיחה
+          <input type="date" value={values.openTargetDate} onChange={set("openTargetDate")} />
+        </label>
+        <label>
+          תאריך סגירת דיל
+          <input type="date" value={values.dealClosedDate} onChange={set("dealClosedDate")} />
+        </label>
+        {!lomda && (
+          <label className="check wide">
+            <input type="checkbox" checked={createTasks} onChange={(e) => setCreateTasks(e.target.checked)} />
+            צור את 5 משימות הצ'קליסט הקבועות
+          </label>
+        )}
+        <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
+      </form>
+    </section>
+  );
+}
+
+/** צ'קליסט המשימות של לומדה: שינוי סטטוס משימה נשמר מיד. */
+function LomdaTasks({ lomdaId }: { lomdaId: string }) {
+  const tasks = useApi<LomdaTask[]>(`/lomdas/${lomdaId}/tasks`);
+  const [error, setError] = useState<string | null>(null);
+
+  async function changeStatus(task: LomdaTask, status: TaskStatus) {
+    setError(null);
+    try {
+      const updated = await sendJson<LomdaTask>(`/lomdas/${lomdaId}/tasks/${task.id}`, "PATCH", { status });
+      tasks.mutate((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>צ'קליסט משימות</h2>
+      {error && <p className="error" role="alert">שגיאה: {error}</p>}
+      <Status state={tasks}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין משימות ללומדה זו.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>משימה</th>
+                  <th>סטטוס</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.type}</td>
+                    <td>
+                      <select
+                        value={t.status}
+                        onChange={(e) => changeStatus(t, e.target.value as TaskStatus)}
+                      >
+                        {TASK_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+      </Status>
+    </section>
+  );
+}
