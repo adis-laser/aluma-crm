@@ -77,6 +77,7 @@ export interface Lead {
   status: LeadStatus;
   notes?: string | null;
   followUpDate?: string | null;
+  convertedToClientId?: string | null;
   createdAt: string;
 }
 
@@ -91,6 +92,7 @@ export interface Client {
   subscriptionStatus?: ClientSubscriptionStatus | null;
   mainPhone?: string | null;
   contactEmail?: string | null;
+  sourceLeadId?: string | null;
   createdAt: string;
 }
 

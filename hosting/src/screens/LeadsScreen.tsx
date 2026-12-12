@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { apiFetch } from "../api";
-import { LEAD_SOURCES, LEAD_STATUSES, type Lead, type LeadNote } from "../types";
+import { LEAD_SOURCES, LEAD_STATUSES, type Client, type Lead, type LeadNote } from "../types";
 import {
   FormFooter,
   Status,
@@ -214,6 +214,11 @@ function LeadForm({
 }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [convertedClientId, setConvertedClientId] = useState<string | null | undefined>(
+    lead?.convertedToClientId
+  );
+  const [convertedClientName, setConvertedClientName] = useState<string | null>(null);
+  const [converting, setConverting] = useState(false);
   const [values, setValues] = useState<LeadValues>({
     companyName: lead?.companyName ?? "",
     contactName: lead?.contactName ?? "",
@@ -268,16 +273,40 @@ function LeadForm({
     <section className="card">
       <div className="section-head">
         <h2>{lead ? "עריכת ליד" : "ליד חדש"}</h2>
-        {lead && (
-          <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
-            {deleting ? "מוחק..." : "מחיקת ליד"}
-          </button>
-        )}
+        <div className="toolbar">
+          {lead && !convertedClientId && (
+            <button type="button" className="secondary" onClick={() => setConverting((v) => !v)}>
+              {converting ? "ביטול המרה" : "המרה ללקוח"}
+            </button>
+          )}
+          {lead && (
+            <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
+              {deleting ? "מוחק..." : "מחיקת ליד"}
+            </button>
+          )}
+        </div>
       </div>
       {deleteError && (
         <p className="error" role="alert">
           שגיאה במחיקה: {deleteError}
         </p>
+      )}
+      {convertedClientId && convertedClientName && (
+        <p className="success">
+          הליד הומר ללקוח "{convertedClientName}" - אפשר למצוא אותו בלשונית "לקוחות".
+        </p>
+      )}
+      {lead && converting && !convertedClientId && (
+        <ConvertToClientForm
+          lead={lead}
+          onConverted={(client) => {
+            setConvertedClientId(client.id);
+            setConvertedClientName(client.name);
+            setConverting(false);
+            setValues((v) => ({ ...v, status: "הומר ללקוח קבוע" }));
+          }}
+          onCancel={() => setConverting(false)}
+        />
       )}
       <form className="form-grid" onSubmit={onSubmit}>
         <label>
@@ -363,6 +392,50 @@ function LeadNotesSection({ leadId }: { leadId: string }) {
         }
       </Status>
     </section>
+  );
+}
+
+function ConvertToClientForm({
+  lead,
+  onConverted,
+  onCancel,
+}: {
+  lead: Lead;
+  onConverted: (client: Client) => void;
+  onCancel: () => void;
+}) {
+  const [taxId, setTaxId] = useState("");
+  const save = useSubmit();
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = taxId.trim();
+    if (!trimmed) return;
+    save.submit(async () => {
+      const client = await sendJson<Client>("/clients", "POST", {
+        name: lead.companyName,
+        taxId: trimmed,
+        status: "אונבורדינג לקוח",
+        mainPhone: emptyToNull(lead.phone ?? ""),
+        contactEmail: emptyToNull(lead.email ?? ""),
+        sourceLeadId: lead.id,
+      });
+      await sendJson<Lead>(`/leads/${lead.id}`, "PATCH", {
+        status: "הומר ללקוח קבוע",
+        convertedToClientId: client.id,
+      });
+      onConverted(client);
+    });
+  }
+
+  return (
+    <form className="form-grid subform" onSubmit={onSubmit}>
+      <label>
+        ח.פ / מספר עוסק *
+        <input value={taxId} onChange={(e) => setTaxId(e.target.value)} required />
+      </label>
+      <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
+    </form>
   );
 }
 
