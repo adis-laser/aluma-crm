@@ -4,6 +4,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
 import { leadsRouter } from "./leads";
 import { lomdasRouter } from "./lomdas";
+import { morningRouter } from "./morning";
 import { ApiError } from "./utils";
 
 const app = express();
@@ -12,6 +13,7 @@ app.use(express.json());
 
 app.use("/api/leads", leadsRouter);
 app.use("/api/clients", clientsRouter);
+app.use("/api/lomdas/:lomdaId/morning", morningRouter);
 app.use("/api/lomdas", lomdasRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
