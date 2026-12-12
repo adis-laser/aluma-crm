@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
 import { auth } from "./firebase";
 import type { Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
@@ -39,6 +46,18 @@ function SignIn() {
     }
   }
 
+  async function onGoogleSignIn() {
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+      setError("ההתחברות נכשלה: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="center">
       <form className="card login" onSubmit={onSubmit}>
@@ -59,6 +78,10 @@ function SignIn() {
         </label>
         <button type="submit" disabled={busy}>
           {busy ? "מתחבר..." : "התחברות"}
+        </button>
+        <div className="divider">או</div>
+        <button type="button" className="secondary" onClick={onGoogleSignIn} disabled={busy}>
+          התחברות עם Google
         </button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>

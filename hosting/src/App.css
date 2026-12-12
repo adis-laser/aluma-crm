@@ -53,6 +53,12 @@ h2 {
   font-size: 0.9rem;
 }
 
+.divider {
+  text-align: center;
+  color: #6b7785;
+  font-size: 0.85rem;
+}
+
 input,
 select,
 textarea {
