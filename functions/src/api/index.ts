@@ -31,4 +31,4 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 app.use(errorHandler);
 
 /** כל ה-REST של המערכת (לידים, לקוחות, לומדות ומשימות) תחת /api/*. */
-export const api = onRequest(app);
+export const api = onRequest({ invoker: "public" }, app);

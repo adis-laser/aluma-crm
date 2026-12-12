@@ -8,7 +8,7 @@ admin.initializeApp();
  * אמיתיים (CRUD, דשבורד, webhooks) מגיעים בשלב 1 ואילך, לפי תוכנית
  * ההטמעה המאושרת במסמך האפיון.
  */
-export const health = onRequest((_req, res) => {
+export const health = onRequest({ invoker: "public" }, (_req, res) => {
   res.json({ ok: true, service: "aluma-crm", phase: 0 });
 });
 
