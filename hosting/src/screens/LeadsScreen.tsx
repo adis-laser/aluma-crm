@@ -92,9 +92,13 @@ function ContactActions({ phone }: { phone: string }) {
 export function LeadsScreen({
   openLead,
   onLeadOpened,
+  startNew,
+  onStartNewHandled,
 }: {
   openLead?: Lead | null;
   onLeadOpened?: () => void;
+  startNew?: boolean;
+  onStartNewHandled?: () => void;
 } = {}) {
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -106,6 +110,13 @@ export function LeadsScreen({
       onLeadOpened?.();
     }
   }, [openLead, onLeadOpened]);
+
+  useEffect(() => {
+    if (startNew) {
+      setEditing("new");
+      onStartNewHandled?.();
+    }
+  }, [startNew, onStartNewHandled]);
 
   if (editing) {
     return (

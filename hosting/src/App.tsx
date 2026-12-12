@@ -186,6 +186,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [openLead, setOpenLead] = useState<Lead | null>(null);
   // לקוח שעבורו נפתח טופס "לומדה חדשה" מתוך מסך הלקוח
   const [createLomdaForClientId, setCreateLomdaForClientId] = useState<string | null>(null);
+  // יצירה מהירה מהדשבורד: "ליד חדש" או "לקוח חדש"
+  const [quickAdd, setQuickAdd] = useState<"lead" | "client" | null>(null);
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
@@ -194,6 +196,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
     setLomdaId(null);
     setOpenLead(null);
     setCreateLomdaForClientId(null);
+    setQuickAdd(null);
     setView(next);
     setSidebarOpen(false);
   }
@@ -212,6 +215,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
     setLomdaId(null);
     setCreateLomdaForClientId(clientId);
     setView("lomdas");
+  }
+
+  function quickAddFromDashboard(kind: "lead" | "client") {
+    setQuickAdd(kind);
+    setView(kind === "lead" ? "leads" : "clients");
   }
 
   return (
@@ -252,9 +260,25 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
           <IconMenu />
         </button>
-        {view === "dashboard" && <DashboardScreen onOpenLead={openLeadFromDashboard} />}
-        {view === "leads" && <LeadsScreen openLead={openLead} onLeadOpened={() => setOpenLead(null)} />}
-        {view === "clients" && <ClientsScreen onOpenLomda={openLomda} onCreateLomda={createLomdaForClient} />}
+        {view === "dashboard" && (
+          <DashboardScreen onOpenLead={openLeadFromDashboard} onQuickAdd={quickAddFromDashboard} />
+        )}
+        {view === "leads" && (
+          <LeadsScreen
+            openLead={openLead}
+            onLeadOpened={() => setOpenLead(null)}
+            startNew={quickAdd === "lead"}
+            onStartNewHandled={() => setQuickAdd(null)}
+          />
+        )}
+        {view === "clients" && (
+          <ClientsScreen
+            onOpenLomda={openLomda}
+            onCreateLomda={createLomdaForClient}
+            startNew={quickAdd === "client"}
+            onStartNewHandled={() => setQuickAdd(null)}
+          />
+        )}
         {view === "lomdas" && (
           <LomdasScreen
             selectedId={lomdaId}

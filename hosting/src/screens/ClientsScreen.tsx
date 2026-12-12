@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type {
   Client,
   ClientStatus,
@@ -25,11 +25,22 @@ const SUBSCRIPTION_STATUSES: ClientSubscriptionStatus[] = ["בהמתנה", "פע
 export function ClientsScreen({
   onOpenLomda,
   onCreateLomda,
+  startNew,
+  onStartNewHandled,
 }: {
   onOpenLomda: (lomdaId: string) => void;
   onCreateLomda: (clientId: string) => void;
+  startNew?: boolean;
+  onStartNewHandled?: () => void;
 }) {
   const [selected, setSelected] = useState<Client | "new" | null>(null);
+
+  useEffect(() => {
+    if (startNew) {
+      setSelected("new");
+      onStartNewHandled?.();
+    }
+  }, [startNew, onStartNewHandled]);
 
   if (selected === "new") {
     return <ClientForm onSaved={(c) => setSelected(c)} onCancel={() => setSelected(null)} />;
@@ -236,24 +247,35 @@ function ClientDetail({
       <ClientForm client={client} onSaved={setClient} />
 
       <section className="card">
-        <h2>עדכונים</h2>
-        <ClientUpdateForm clientId={client.id} onSaved={() => updates.reload()} />
-        <Status state={updates}>
+        <h2>לומדות הלקוח</h2>
+        <button type="button" className="btn-cta-green" onClick={() => onCreateLomda(client.id)}>
+          ✓ פתח לומדה
+        </button>
+        <Status state={lomdas}>
           {(rows) =>
             rows.length === 0 ? (
-              <p className="muted">אין עדכונים עדיין.</p>
+              <p className="muted">אין לומדות ללקוח זה.</p>
             ) : (
-              <ul className="update-log">
-                {rows.map((u) => (
-                  <li key={u.id}>
-                    <span className="update-log-date">
-                      {formatDate(u.date)}
-                      {u.authorName ? ` · ${u.authorName}` : ""}
-                    </span>
-                    <span className="update-log-text">{u.text}</span>
-                  </li>
-                ))}
-              </ul>
+              <table>
+                <thead>
+                  <tr>
+                    <th>סוג לומדה</th>
+                    <th>סטטוס</th>
+                    <th>תחילת רישיון</th>
+                    <th>סיום רישיון</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((l) => (
+                    <tr key={l.id} className="row-link" onClick={() => onOpenLomda(l.id)}>
+                      <td>{l.type}</td>
+                      <td>{l.status}</td>
+                      <td>{formatDate(l.licenseStartDate)}</td>
+                      <td>{formatDate(l.licenseEndDate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )
           }
         </Status>
@@ -309,39 +331,42 @@ function ClientDetail({
       </section>
 
       <section className="card">
-        <h2>לומדות הלקוח</h2>
-        <button type="button" className="btn-cta-green" onClick={() => onCreateLomda(client.id)}>
-          ✓ פתח לומדה
-        </button>
-        <Status state={lomdas}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="muted">אין לומדות ללקוח זה.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>סוג לומדה</th>
-                    <th>סטטוס</th>
-                    <th>תחילת רישיון</th>
-                    <th>סיום רישיון</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((l) => (
-                    <tr key={l.id} className="row-link" onClick={() => onOpenLomda(l.id)}>
-                      <td>{l.type}</td>
-                      <td>{l.status}</td>
-                      <td>{formatDate(l.licenseStartDate)}</td>
-                      <td>{formatDate(l.licenseEndDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          }
-        </Status>
+        <h2>עדכונים</h2>
+        <ClientUpdateForm clientId={client.id} onSaved={() => updates.reload()} />
+        <Status state={updates}>{(rows) => <ClientUpdateLog rows={rows} />}</Status>
       </section>
+    </>
+  );
+}
+
+/** יומן עדכונים: מציג רק את העדכון האחרון, עם אפשרות הרחבה לראות את כל ההיסטוריה. */
+function ClientUpdateLog({ rows }: { rows: ClientUpdate[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (rows.length === 0) {
+    return <p className="muted">אין עדכונים עדיין.</p>;
+  }
+
+  const visible = expanded ? rows : rows.slice(0, 1);
+
+  return (
+    <>
+      <ul className="update-log">
+        {visible.map((u) => (
+          <li key={u.id}>
+            <span className="update-log-date">
+              {formatDate(u.date)}
+              {u.authorName ? ` · ${u.authorName}` : ""}
+            </span>
+            <span className="update-log-text">{u.text}</span>
+          </li>
+        ))}
+      </ul>
+      {rows.length > 1 && (
+        <button type="button" className="secondary" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "הצגת העדכון האחרון בלבד" : `הצגת כל ההיסטוריה (${rows.length})`}
+        </button>
+      )}
     </>
   );
 }

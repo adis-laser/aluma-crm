@@ -270,6 +270,47 @@ function MetricIcon({ tone }: { tone: Tone }) {
   );
 }
 
+/** כפתור הוספה מהירה: בחירה בין ליד חדש ללקוח חדש. */
+function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => void }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="quick-add">
+      <button
+        type="button"
+        className="quick-add-toggle"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="הוספה מהירה"
+        aria-expanded={open}
+      >
+        +
+      </button>
+      {open && (
+        <div className="quick-add-menu">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onAdd("lead");
+            }}
+          >
+            ליד חדש
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onAdd("client");
+            }}
+          >
+            לקוח חדש
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Metric({ label, value, tone }: { label: string; value: number | undefined; tone: Tone }) {
   return (
     <div className={"card metric tone-" + tone}>
@@ -284,7 +325,13 @@ function Metric({ label, value, tone }: { label: string; value: number | undefin
   );
 }
 
-export function DashboardScreen({ onOpenLead }: { onOpenLead?: (lead: Lead) => void } = {}) {
+export function DashboardScreen({
+  onOpenLead,
+  onQuickAdd,
+}: {
+  onOpenLead?: (lead: Lead) => void;
+  onQuickAdd?: (kind: "lead" | "client") => void;
+} = {}) {
   const summary = useApi<DashboardSummary>("/dashboard");
   const leads = useApi<Lead[]>("/leads");
   const clients = useApi<Client[]>("/clients");
@@ -294,6 +341,7 @@ export function DashboardScreen({ onOpenLead }: { onOpenLead?: (lead: Lead) => v
 
   return (
     <>
+      {onQuickAdd && <QuickAddButton onAdd={onQuickAdd} />}
       <section className="metrics">
         <Status state={summary}>
           {(s) => (

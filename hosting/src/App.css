@@ -359,6 +359,44 @@ button.danger:hover:not(:disabled) {
 
 /* ---------- כרטיסי מדדים (KPI) ---------- */
 
+.quick-add {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.quick-add-toggle {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #0f7b3a;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.quick-add-toggle:hover {
+  background: #0c6530;
+}
+
+.quick-add-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  min-width: 10rem;
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
