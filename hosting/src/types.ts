@@ -101,6 +101,8 @@ export interface ClientUpdate {
   clientId: string;
   date: string;
   text: string;
+  authorName?: string | null;
+  authorEmail?: string | null;
   createdAt: string;
 }
 

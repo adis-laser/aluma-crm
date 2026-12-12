@@ -30,6 +30,8 @@ export interface ClientUpdate {
   /** התאריך שהמשתמש בחר (לא בהכרח תאריך היצירה בפועל). */
   date: Timestamp;
   text: string;
+  authorName?: string;
+  authorEmail?: string;
   createdAt: Timestamp;
 }
 

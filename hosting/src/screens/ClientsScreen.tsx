@@ -237,7 +237,10 @@ function ClientDetail({
               <ul className="update-log">
                 {rows.map((u) => (
                   <li key={u.id}>
-                    <span className="update-log-date">{formatDate(u.date)}</span>
+                    <span className="update-log-date">
+                      {formatDate(u.date)}
+                      {u.authorName ? ` · ${u.authorName}` : ""}
+                    </span>
                     <span className="update-log-text">{u.text}</span>
                   </li>
                 ))}

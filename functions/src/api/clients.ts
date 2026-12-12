@@ -89,7 +89,13 @@ clientsRouter.post("/:id/updates", async (req, res) => {
   const body = req.body ?? {};
   requireFields(body, ["text", "date"]);
   const ref = admin.firestore().collection("clients").doc(req.params.id).collection("updates").doc();
-  const data = { ...buildNew(body, UPDATE_DATE_FIELDS), id: ref.id, clientId: req.params.id };
+  const data = {
+    ...buildNew(body, UPDATE_DATE_FIELDS),
+    id: ref.id,
+    clientId: req.params.id,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
+  };
   await ref.set(data);
   res.status(201).json(serialize(data));
 });
