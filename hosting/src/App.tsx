@@ -79,6 +79,16 @@ function IconLogout() {
   );
 }
 
+function IconMenu() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+    </svg>
+  );
+}
+
 const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
   { view: "dashboard", label: "דשבורד", icon: IconDashboard },
   { view: "leads", label: "לידים", icon: IconLeads },
@@ -159,11 +169,14 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [view, setView] = useState<View>("dashboard");
   // לומדה שנפתחה מתוך מסך לקוח - נטענת בלשונית הלומדות
   const [lomdaId, setLomdaId] = useState<string | null>(null);
+  // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
 
   function changeView(next: View) {
     setLomdaId(null);
     setView(next);
+    setSidebarOpen(false);
   }
 
   function openLomda(id: string) {
@@ -173,7 +186,9 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+
+      <aside className={"sidebar" + (sidebarOpen ? " open" : "")}>
         <div className="sidebar-brand">
           <span className="logo-badge">A</span>
           Aluma CRM
@@ -205,6 +220,9 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
       </aside>
 
       <main className="main">
+        <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
+          <IconMenu />
+        </button>
         {view === "dashboard" && <DashboardScreen />}
         {view === "leads" && <LeadsScreen />}
         {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
