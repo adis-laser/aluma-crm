@@ -203,8 +203,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
 
       <aside className={"sidebar" + (sidebarOpen ? " open" : "")}>
         <div className="sidebar-brand">
-          <span className="logo-badge">A</span>
-          Aluma CRM
+          <img src="/branding/aluma-logo.png" alt="אלומה הדרכות" className="sidebar-logo" />
         </div>
         <nav className="sidebar-nav">
           {tabs.map((t) => (

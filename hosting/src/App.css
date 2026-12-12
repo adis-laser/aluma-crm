@@ -184,25 +184,17 @@ button.secondary:hover:not(:disabled) {
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: center;
   padding: 0.5rem 0.6rem 1.5rem;
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 700;
 }
 
-.sidebar-brand .logo-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #fff;
-  flex-shrink: 0;
+.sidebar-logo {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
 }
 
 .sidebar-nav {
