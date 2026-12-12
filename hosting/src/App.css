@@ -651,6 +651,43 @@ button.secondary:hover:not(:disabled) {
   color: var(--tone-blue-fg);
 }
 
+/* ---------- עמוד חומרי עזר ---------- */
+
+.resource-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.resource-links a,
+.resource-doc-link {
+  color: var(--tone-blue-fg, #2563eb);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.resource-links a:hover,
+.resource-doc-link:hover {
+  text-decoration: underline;
+}
+
+.resource-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.resource-notes {
+  margin: 0 0 1rem;
+  padding-right: 1.2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
 /* ---------- טבלאות ---------- */
 
 .dashboard section.card,

@@ -13,9 +13,10 @@ import { ClientsScreen } from "./screens/ClientsScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen } from "./screens/LomdasScreen";
+import { SalesResourcesScreen } from "./screens/SalesResourcesScreen";
 import { UsersScreen } from "./screens/UsersScreen";
 
-type View = "dashboard" | "leads" | "clients" | "lomdas" | "users";
+type View = "dashboard" | "leads" | "clients" | "lomdas" | "resources" | "users";
 
 function IconDashboard() {
   return (
@@ -58,6 +59,17 @@ function IconLomdas() {
   );
 }
 
+function IconResources() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M8 8h8" />
+      <path d="M8 12h8" />
+      <path d="M8 16h5" />
+    </svg>
+  );
+}
+
 function IconUsers() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -94,6 +106,7 @@ const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
   { view: "leads", label: "לידים", icon: IconLeads },
   { view: "clients", label: "לקוחות", icon: IconClients },
   { view: "lomdas", label: "לומדות", icon: IconLomdas },
+  { view: "resources", label: "חומרי עזר", icon: IconResources },
 ];
 
 // לשונית ניהול משתמשים - מוצגת רק לאדמין
@@ -227,6 +240,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         {view === "leads" && <LeadsScreen />}
         {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
         {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
+        {view === "resources" && <SalesResourcesScreen />}
         {view === "users" && role === "admin" && <UsersScreen />}
       </main>
     </div>
