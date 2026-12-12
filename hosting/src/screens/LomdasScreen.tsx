@@ -123,9 +123,12 @@ function LomdaList({
           if (typeFilter) rows = rows.filter((l) => l.type === typeFilter);
           if (endingThisMonth) {
             const now = new Date();
+            const windowStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const windowEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
             rows = rows.filter((l) => {
+              if (l.status === "לא פעיל") return false;
               const d = l.licenseEndDate ? new Date(l.licenseEndDate) : null;
-              return !!d && !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+              return !!d && !isNaN(d.getTime()) && d >= windowStart && d <= windowEnd;
             });
           } else {
             if (dateFrom) rows = rows.filter((l) => l.licenseEndDate && isoToDateInput(l.licenseEndDate) >= dateFrom);
