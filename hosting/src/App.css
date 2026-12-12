@@ -355,6 +355,16 @@ button.danger:hover:not(:disabled) {
   .main {
     padding: 1rem 1rem 2rem;
   }
+
+  .clients-table .hide-on-mobile {
+    display: none;
+  }
+
+  .clients-table .client-name-cell {
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 0.85rem 0.65rem;
+  }
 }
 
 /* ---------- כרטיסי מדדים (KPI) ---------- */

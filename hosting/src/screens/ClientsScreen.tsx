@@ -94,20 +94,22 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
           return rows.length === 0 ? (
             <p className="muted">{term ? "לא נמצאו לקוחות מתאימים." : "אין לקוחות להצגה."}</p>
           ) : (
-            <table>
+            <table className="clients-table">
               <thead>
                 <tr>
                   <th>שם</th>
-                  <th>ח.פ / עוסק</th>
-                  <th>נוצר בתאריך</th>
+                  <th className="hide-on-mobile">ח.פ / עוסק</th>
+                  <th className="hide-on-mobile">נוצר בתאריך</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id} className="row-link" onClick={() => onOpen(c)}>
-                    <td>{c.name}</td>
-                    <td dir="ltr">{c.taxId}</td>
-                    <td>{formatDate(c.createdAt)}</td>
+                    <td className="client-name-cell">{c.name}</td>
+                    <td dir="ltr" className="hide-on-mobile">
+                      {c.taxId}
+                    </td>
+                    <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
