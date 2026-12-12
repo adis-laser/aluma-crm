@@ -297,6 +297,13 @@ function LomdaForm({
 }
 
 /** צ'קליסט המשימות של לומדה: שינוי סטטוס משימה נשמר מיד. */
+const TASK_TONES: Record<TaskStatus, string> = {
+  "בעבודה/דורש התייחסות": "orange",
+  "בוצע": "green",
+  "כרגע לא לשלוח": "blue",
+  "רכישה אין צורך": "pink",
+};
+
 function LomdaTasks({ lomdaId }: { lomdaId: string }) {
   const tasks = useApi<LomdaTask[]>(`/lomdas/${lomdaId}/tasks`);
   const [error, setError] = useState<string | null>(null);
@@ -320,33 +327,25 @@ function LomdaTasks({ lomdaId }: { lomdaId: string }) {
           rows.length === 0 ? (
             <p className="muted">אין משימות ללומדה זו.</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>משימה</th>
-                  <th>סטטוס</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.type}</td>
-                    <td>
-                      <select
-                        value={t.status}
-                        onChange={(e) => changeStatus(t, e.target.value as TaskStatus)}
-                      >
-                        {TASK_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="task-checklist">
+              {rows.map((t) => (
+                <li key={t.id} className={"task-item tone-" + TASK_TONES[t.status]}>
+                  <span className="task-item-dot" />
+                  <span className="task-item-type">{t.type}</span>
+                  <select
+                    className={"task-item-select tone-" + TASK_TONES[t.status]}
+                    value={t.status}
+                    onChange={(e) => changeStatus(t, e.target.value as TaskStatus)}
+                  >
+                    {TASK_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </li>
+              ))}
+            </ul>
           )
         }
       </Status>

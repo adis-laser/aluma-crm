@@ -118,6 +118,7 @@ export interface LomdaTask {
   lomdaId: string;
   type: TaskType;
   status: TaskStatus;
+  createdAt?: string;
 }
 
 export interface AppUser {

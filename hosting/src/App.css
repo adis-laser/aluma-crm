@@ -417,6 +417,240 @@ button.secondary:hover:not(:disabled) {
   background: var(--tone-teal-fg);
 }
 
+/* ---------- דשבורד: פריסה, גרפים ורכיבים חכמים ---------- */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.bar-label {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-track {
+  background: var(--bg);
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  min-width: 4px;
+}
+
+.bar-count {
+  font-weight: 700;
+  min-width: 1.4rem;
+  text-align: left;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-danger {
+  background: var(--tone-pink-bg);
+  color: var(--tone-pink-fg);
+}
+
+.badge-warning {
+  background: var(--tone-orange-bg);
+  color: var(--tone-orange-fg);
+}
+
+.badge-neutral {
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue-fg);
+}
+
+.attention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.attention-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.attention-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.revenue-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  height: 110px;
+  margin-top: 1rem;
+}
+
+.revenue-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.revenue-bar-track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.revenue-bar-fill {
+  width: 100%;
+  background: var(--tone-purple-fg);
+  border-radius: 6px 6px 0 0;
+  min-height: 2px;
+  transition: height 0.2s ease;
+  opacity: 0.55;
+}
+
+.revenue-bar.active .revenue-bar-fill {
+  opacity: 1;
+}
+
+.revenue-bar-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.revenue-bar.active .revenue-bar-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ---------- צ'קליסט משימות לומדה ---------- */
+
+.task-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius);
+  border-inline-start: 4px solid var(--tone-blue-fg);
+  background: var(--tone-blue-bg);
+}
+
+.task-item-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone-blue-fg);
+  flex-shrink: 0;
+}
+
+.task-item-type {
+  flex: 1;
+  font-weight: 600;
+}
+
+.task-item-select {
+  border: none;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--tone-blue-fg);
+}
+
+.task-item.tone-orange {
+  background: var(--tone-orange-bg);
+  border-inline-start-color: var(--tone-orange-fg);
+}
+.task-item.tone-orange .task-item-dot {
+  background: var(--tone-orange-fg);
+}
+.task-item-select.tone-orange {
+  color: var(--tone-orange-fg);
+}
+.task-item.tone-green {
+  background: var(--tone-green-bg);
+  border-inline-start-color: var(--tone-green-fg);
+}
+.task-item.tone-green .task-item-dot {
+  background: var(--tone-green-fg);
+}
+.task-item-select.tone-green {
+  color: var(--tone-green-fg);
+}
+.task-item.tone-pink {
+  background: var(--tone-pink-bg);
+  border-inline-start-color: var(--tone-pink-fg);
+}
+.task-item.tone-pink .task-item-dot {
+  background: var(--tone-pink-fg);
+}
+.task-item-select.tone-pink {
+  color: var(--tone-pink-fg);
+}
+.task-item-select.tone-blue {
+  color: var(--tone-blue-fg);
+}
+
 /* ---------- טבלאות ---------- */
 
 .dashboard section.card,

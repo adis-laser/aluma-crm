@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
 import { requireRole } from "./auth";
-import { ApiError } from "./utils";
+import { ApiError, serializeDocs } from "./utils";
 
 /** אזור הזמן של העסק: גבולות החודש נקבעים לפי שעון ישראל, לא לפי UTC של השרת. */
 const BUSINESS_TZ = "Asia/Jerusalem";
@@ -126,4 +126,17 @@ export const dashboardRouter = Router();
 dashboardRouter.use(requireRole(["admin", "sales"]));
 dashboardRouter.get("/", async (req, res) => {
   res.json(await buildSummary(req.query));
+});
+
+/** GET /api/dashboard/open-tasks - משימות לומדה פתוחות (collectionGroup על פני כל הלומדות), הישנות ביותר קודם. */
+dashboardRouter.get("/open-tasks", async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 10, 50);
+  const snap = await admin
+    .firestore()
+    .collectionGroup("tasks")
+    .where("status", "==", "בעבודה/דורש התייחסות")
+    .orderBy("createdAt", "asc")
+    .limit(limit)
+    .get();
+  res.json(serializeDocs(snap.docs));
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
-import type { Client, DashboardSummary, Lead, Lomda } from "../types";
+import type { Client, DashboardSummary, Lead, Lomda, LomdaTask } from "../types";
 import { Status, formatCurrency, formatDate, useApi } from "./common";
 
 const MONTH_NAMES = [
@@ -7,7 +7,27 @@ const MONTH_NAMES = [
   "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
 ];
 
-/** הכנסה: סכום annualPrice של לומדות שתחילת הרישיון שלהן נופלת בשנה/חודש הנבחרים. */
+type Tone = "orange" | "pink" | "green" | "blue" | "purple" | "teal";
+
+const STATUS_TONES: Record<string, Tone> = {
+  "יצירת לומדה וביצוע התאמות": "blue",
+  "בדיקת מערכות": "teal",
+  "פעיל": "green",
+  "לא פעיל": "pink",
+  "בשירות": "purple",
+  "יצירה ללא אוטומציה": "orange",
+  "נדרש לחדש": "pink",
+  "חידוש לומדה": "orange",
+  "נשלח מייל עם הצעה לחידוש": "purple",
+};
+
+const RENEWAL_STATUSES = new Set<string>(["נדרש לחדש", "חידוש לומדה", "נשלח מייל עם הצעה לחידוש"]);
+
+function daysUntil(iso: string): number {
+  return Math.round((new Date(iso).getTime() - Date.now()) / 86400000);
+}
+
+/** הכנסה: סכום annualPrice של לומדות שתחילת הרישיון שלהן נופלת בשנה/חודש הנבחרים, עם גרף חודשי. */
 function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
   const years = useMemo(() => {
     const set = new Set<number>([new Date().getFullYear()]);
@@ -21,17 +41,29 @@ function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [month, setMonth] = useState<number | "all">("all"); // 0-11, או "all" לכל השנה
 
-  const matches = useMemo(
+  const byMonth = useMemo(() => {
+    const totals = Array(12).fill(0) as number[];
+    for (const l of lomdas) {
+      const d = new Date(l.licenseStartDate);
+      if (!isNaN(d.getTime()) && d.getFullYear() === year) {
+        totals[d.getMonth()] += l.annualPrice ?? 0;
+      }
+    }
+    return totals;
+  }, [lomdas, year]);
+
+  const matchCount = useMemo(
     () =>
       lomdas.filter((l) => {
         const d = new Date(l.licenseStartDate);
         if (isNaN(d.getTime()) || d.getFullYear() !== year) return false;
         return month === "all" || d.getMonth() === month;
-      }),
+      }).length,
     [lomdas, year, month]
   );
 
-  const total = matches.reduce((sum, l) => sum + (l.annualPrice ?? 0), 0);
+  const total = month === "all" ? byMonth.reduce((a, b) => a + b, 0) : byMonth[month];
+  const maxMonth = Math.max(1, ...byMonth);
 
   return (
     <div className="card">
@@ -42,17 +74,6 @@ function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
             {years.map((y) => (
               <option key={y} value={y}>
                 {y}
-              </option>
-            ))}
-          </select>
-          <select
-            value={month}
-            onChange={(e) => setMonth(e.target.value === "all" ? "all" : Number(e.target.value))}
-          >
-            <option value="all">כל השנה</option>
-            {MONTH_NAMES.map((name, i) => (
-              <option key={i} value={i}>
-                {name}
               </option>
             ))}
           </select>
@@ -69,12 +90,140 @@ function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
           <span className="metric-value">{formatCurrency(total)}</span>
         </span>
       </div>
-      <p className="muted">{matches.length} לומדות בתקופה זו.</p>
+      <p className="muted">{matchCount} לומדות בתקופה זו. לחצו על חודש לסינון.</p>
+      <div className="revenue-chart">
+        {MONTH_NAMES.map((name, i) => (
+          <button
+            key={i}
+            type="button"
+            className={"revenue-bar" + (month === i ? " active" : "")}
+            onClick={() => setMonth(month === i ? "all" : i)}
+            title={`${name} ${year}: ${formatCurrency(byMonth[i])}`}
+          >
+            <span className="revenue-bar-track">
+              <span
+                className="revenue-bar-fill"
+                style={{ height: `${(byMonth[i] / maxMonth) * 100}%` }}
+              />
+            </span>
+            <span className="revenue-bar-label">{name.slice(0, 3)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-type Tone = "orange" | "pink" | "green" | "blue" | "purple" | "teal";
+/** פילוח לומדות לפי סטטוס, כגרף פסים צבעוני. */
+function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of lomdas) map.set(l.status, (map.get(l.status) ?? 0) + 1);
+    return Array.from(map.entries())
+      .map(([status, count]) => ({ status, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [lomdas]);
+  const max = Math.max(1, ...counts.map((c) => c.count));
+
+  return (
+    <div className="card">
+      <h2>לומדות לפי סטטוס</h2>
+      {counts.length === 0 ? (
+        <p className="muted">אין לומדות להצגה.</p>
+      ) : (
+        <div className="bars">
+          {counts.map(({ status, count }) => (
+            <div className="bar-row" key={status}>
+              <span className="bar-label">{status}</span>
+              <div className="bar-track">
+                <div
+                  className="bar-fill"
+                  style={{
+                    width: `${(count / max) * 100}%`,
+                    background: `var(--tone-${STATUS_TONES[status] ?? "blue"}-fg)`,
+                  }}
+                />
+              </div>
+              <span className="bar-count">{count}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** לומדות הדורשות תשומת לב: סטטוסי חידוש, או רישיון פעיל שמסתיים/פג בקרוב. */
+function AttentionList({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id: string) => string }) {
+  const items = useMemo(
+    () =>
+      lomdas
+        .filter((l) => RENEWAL_STATUSES.has(l.status) || (l.status === "פעיל" && daysUntil(l.licenseEndDate) <= 30))
+        .sort((a, b) => daysUntil(a.licenseEndDate) - daysUntil(b.licenseEndDate))
+        .slice(0, 8),
+    [lomdas]
+  );
+
+  return (
+    <div className="card">
+      <h2>דורש תשומת לב</h2>
+      {items.length === 0 ? (
+        <p className="muted">אין לומדות שדורשות תשומת לב כרגע.</p>
+      ) : (
+        <ul className="attention-list">
+          {items.map((l) => {
+            const days = daysUntil(l.licenseEndDate);
+            const badgeClass = days < 0 ? "badge-danger" : days <= 14 ? "badge-warning" : "badge-neutral";
+            const badgeText =
+              days < 0 ? `פג לפני ${-days} ימים` : days === 0 ? "מסתיים היום" : `${days} ימים לסיום`;
+            return (
+              <li key={l.id} className="attention-item">
+                <span className="attention-main">
+                  <strong>{clientName(l.clientId)}</strong> · {l.type}
+                </span>
+                <span className={"badge " + badgeClass}>{badgeText}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** משימות פתוחות על פני כל הלומדות (collectionGroup בשרת), הישנות ביותר קודם. */
+function OpenTasksCard({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id: string) => string }) {
+  const tasks = useApi<LomdaTask[]>("/dashboard/open-tasks?limit=8");
+  const lomdaById = useMemo(() => new Map(lomdas.map((l) => [l.id, l])), [lomdas]);
+
+  return (
+    <div className="card">
+      <h2>משימות פתוחות</h2>
+      <Status state={tasks}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין משימות פתוחות כרגע.</p>
+          ) : (
+            <ul className="task-checklist">
+              {rows.map((t) => {
+                const lomda = lomdaById.get(t.lomdaId);
+                return (
+                  <li key={t.id} className="task-item tone-orange">
+                    <span className="task-item-dot" />
+                    <span className="task-item-type">
+                      {t.type}
+                      {lomda && <span className="muted"> · {clientName(lomda.clientId)}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </Status>
+    </div>
+  );
+}
 
 function MetricIcon({ tone }: { tone: Tone }) {
   const paths: Record<Tone, ReactElement> = {
@@ -140,7 +289,6 @@ export function DashboardScreen() {
   const leads = useApi<Lead[]>("/leads");
   const clients = useApi<Client[]>("/clients");
   const lomdas = useApi<Lomda[]>("/lomdas");
-  const [clientSearch, setClientSearch] = useState("");
 
   const clientName = (id: string) => clients.data?.find((c) => c.id === id)?.name ?? id;
 
@@ -159,7 +307,23 @@ export function DashboardScreen() {
         </Status>
       </section>
 
-      <Status state={lomdas}>{(rows) => <RevenueCard lomdas={rows} />}</Status>
+      <Status state={lomdas}>
+        {(rows) => (
+          <div className="dashboard-grid">
+            <RevenueCard lomdas={rows} />
+            <StatusBreakdown lomdas={rows} />
+          </div>
+        )}
+      </Status>
+
+      <Status state={lomdas}>
+        {(rows) => (
+          <div className="dashboard-grid">
+            <AttentionList lomdas={rows} clientName={clientName} />
+            <OpenTasksCard lomdas={rows} clientName={clientName} />
+          </div>
+        )}
+      </Status>
 
       <section className="card">
         <h2>לידים חדשים</h2>
@@ -193,92 +357,6 @@ export function DashboardScreen() {
               </table>
             );
           }}
-        </Status>
-      </section>
-
-      <section className="card">
-        <div className="section-head">
-          <h2>לקוחות</h2>
-          <div className="toolbar">
-            <label className="filter">
-              חיפוש
-              <input
-                type="text"
-                value={clientSearch}
-                onChange={(e) => setClientSearch(e.target.value)}
-                placeholder="שם לקוח..."
-              />
-            </label>
-          </div>
-        </div>
-        <Status state={clients}>
-          {(rows) => {
-            const term = clientSearch.trim();
-            if (!term) return <p className="muted">הקלידי שם לקוח כדי לחפש.</p>;
-            const matches = rows.filter((c) => c.name.includes(term));
-            return matches.length === 0 ? (
-              <p className="muted">לא נמצאו לקוחות מתאימים.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>שם</th>
-                    <th>ח.פ / עוסק</th>
-                    <th>לומדות פעילות</th>
-                    <th>נוצר בתאריך</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matches.map((c) => (
-                    <tr key={c.id}>
-                      <td>{c.name}</td>
-                      <td dir="ltr">{c.taxId}</td>
-                      <td>{summary.data?.activeLomdasByClient[c.id] ?? 0}</td>
-                      <td>{formatDate(c.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            );
-          }}
-        </Status>
-      </section>
-
-      <section className="card">
-        <h2>לומדות</h2>
-        <Status state={lomdas}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="muted">אין לומדות להצגה.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>לקוח</th>
-                    <th>סוג לומדה</th>
-                    <th>מערכת LMS</th>
-                    <th>משתמשים</th>
-                    <th>סטטוס</th>
-                    <th>תחילת רישיון</th>
-                    <th>סיום רישיון</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((l) => (
-                    <tr key={l.id}>
-                      <td>{clientName(l.clientId)}</td>
-                      <td>{l.type}</td>
-                      <td>{l.lmsSystem}</td>
-                      <td>{l.userCount ?? "—"}</td>
-                      <td>{l.status}</td>
-                      <td>{formatDate(l.licenseStartDate)}</td>
-                      <td>{formatDate(l.licenseEndDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          }
         </Status>
       </section>
     </>
