@@ -62,19 +62,37 @@ function LomdaList({
 }) {
   const lomdas = useApi<Lomda[]>("/lomdas");
   const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "—";
+  const [search, setSearch] = useState("");
 
   return (
     <section className="card">
       <div className="section-head">
         <h2>לומדות</h2>
-        <button type="button" onClick={onCreate}>
-          לומדה חדשה
-        </button>
+        <div className="toolbar">
+          <label className="filter">
+            חיפוש
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="לקוח או סוג לומדה..."
+            />
+          </label>
+          <button type="button" onClick={onCreate}>
+            לומדה חדשה
+          </button>
+        </div>
       </div>
       <Status state={lomdas}>
-        {(rows) =>
-          rows.length === 0 ? (
-            <p className="muted">אין לומדות להצגה.</p>
+        {(allRows) => {
+          const term = search.trim().toLowerCase();
+          const rows = term
+            ? allRows.filter(
+                (l) => clientName(l.clientId).toLowerCase().includes(term) || l.type.toLowerCase().includes(term)
+              )
+            : allRows;
+          return rows.length === 0 ? (
+            <p className="muted">{term ? "לא נמצאו לומדות מתאימות." : "אין לומדות להצגה."}</p>
           ) : (
             <table>
               <thead>
@@ -100,8 +118,8 @@ function LomdaList({
                 ))}
               </tbody>
             </table>
-          )
-        }
+          );
+        }}
       </Status>
     </section>
   );

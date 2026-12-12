@@ -16,6 +16,7 @@ import {
 /** לידים: רשימה עם סינון לפי סטטוס, ומסך יצירה/עריכה. */
 export function LeadsScreen() {
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Lead | "new" | null>(null);
 
   if (editing) {
@@ -34,6 +35,15 @@ export function LeadsScreen() {
         <h2>לידים</h2>
         <div className="toolbar">
           <label className="filter">
+            חיפוש
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="שם חברה או איש קשר..."
+            />
+          </label>
+          <label className="filter">
             סטטוס
             <select value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="">הכול</option>
@@ -49,19 +59,35 @@ export function LeadsScreen() {
           </button>
         </div>
       </div>
-      <LeadTable filter={filter} onOpen={(lead) => setEditing(lead)} />
+      <LeadTable filter={filter} search={search} onOpen={(lead) => setEditing(lead)} />
     </section>
   );
 }
 
-function LeadTable({ filter, onOpen }: { filter: string; onOpen: (lead: Lead) => void }) {
+function LeadTable({
+  filter,
+  search,
+  onOpen,
+}: {
+  filter: string;
+  search: string;
+  onOpen: (lead: Lead) => void;
+}) {
   const leads = useApi<Lead[]>(filter ? `/leads?status=${encodeURIComponent(filter)}` : "/leads");
 
   return (
     <Status state={leads}>
-      {(rows) =>
-        rows.length === 0 ? (
-          <p className="muted">אין לידים להצגה.</p>
+      {(allRows) => {
+        const term = search.trim().toLowerCase();
+        const rows = term
+          ? allRows.filter(
+              (l) =>
+                l.companyName.toLowerCase().includes(term) ||
+                (l.contactName ?? "").toLowerCase().includes(term)
+            )
+          : allRows;
+        return rows.length === 0 ? (
+          <p className="muted">{term ? "לא נמצאו לידים מתאימים." : "אין לידים להצגה."}</p>
         ) : (
           <table>
             <thead>
@@ -91,8 +117,8 @@ function LeadTable({ filter, onOpen }: { filter: string; onOpen: (lead: Lead) =>
               ))}
             </tbody>
           </table>
-        )
-      }
+        );
+      }}
     </Status>
   );
 }
