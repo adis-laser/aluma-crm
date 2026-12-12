@@ -193,33 +193,48 @@ function AttentionList({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (i
 
 /** משימות פתוחות על פני כל הלומדות (collectionGroup בשרת), הישנות ביותר קודם. */
 function OpenTasksCard({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id: string) => string }) {
-  const tasks = useApi<LomdaTask[]>("/dashboard/open-tasks?limit=8");
+  const tasks = useApi<LomdaTask[]>("/dashboard/open-tasks?limit=50");
   const lomdaById = useMemo(() => new Map(lomdas.map((l) => [l.id, l])), [lomdas]);
 
   return (
     <div className="card">
       <h2>משימות פתוחות</h2>
       <Status state={tasks}>
-        {(rows) =>
-          rows.length === 0 ? (
-            <p className="muted">אין משימות פתוחות כרגע.</p>
-          ) : (
-            <ul className="task-checklist">
-              {rows.map((t) => {
-                const lomda = lomdaById.get(t.lomdaId);
-                return (
-                  <li key={t.id} className="task-item tone-orange">
-                    <span className="task-item-dot" />
-                    <span className="task-item-type">
-                      {t.type}
-                      {lomda && <span className="muted"> · {clientName(lomda.clientId)}</span>}
+        {(rows) => {
+          if (rows.length === 0) {
+            return <p className="muted">אין משימות פתוחות כרגע.</p>;
+          }
+          const byClient = new Map<string, LomdaTask[]>();
+          for (const t of rows) {
+            const clientId = lomdaById.get(t.lomdaId)?.clientId ?? "—";
+            (byClient.get(clientId) ?? byClient.set(clientId, []).get(clientId)!).push(t);
+          }
+          const groups = Array.from(byClient.entries()).sort((a, b) =>
+            clientName(a[0]).localeCompare(clientName(b[0]), "he")
+          );
+          return (
+            <div className="lead-groups">
+              {groups.map(([clientId, clientTasks]) => (
+                <details key={clientId} className="lead-group">
+                  <summary>
+                    <span className="lead-group-title">
+                      <span>{clientName(clientId)}</span>
+                      <span className="lead-group-count">{clientTasks.length}</span>
                     </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        }
+                  </summary>
+                  <ul className="task-checklist">
+                    {clientTasks.map((t) => (
+                      <li key={t.id} className="task-item tone-orange">
+                        <span className="task-item-dot" />
+                        <span className="task-item-type">{t.type}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          );
+        }}
       </Status>
     </div>
   );

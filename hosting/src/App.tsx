@@ -14,9 +14,10 @@ import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen } from "./screens/LomdasScreen";
 import { SalesResourcesScreen } from "./screens/SalesResourcesScreen";
+import { TasksScreen } from "./screens/TasksScreen";
 import { UsersScreen } from "./screens/UsersScreen";
 
-type View = "dashboard" | "leads" | "clients" | "lomdas" | "resources" | "users";
+type View = "dashboard" | "leads" | "clients" | "lomdas" | "tasks" | "resources" | "users";
 
 function IconDashboard() {
   return (
@@ -55,6 +56,17 @@ function IconLomdas() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
       <path d="M8 3v15" />
+    </svg>
+  );
+}
+
+function IconTasks() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M9 11l2 2 4-4" />
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M8 2v4" />
+      <path d="M16 2v4" />
     </svg>
   );
 }
@@ -106,6 +118,7 @@ const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
   { view: "leads", label: "לידים", icon: IconLeads },
   { view: "clients", label: "לקוחות", icon: IconClients },
   { view: "lomdas", label: "לומדות", icon: IconLomdas },
+  { view: "tasks", label: "משימות", icon: IconTasks },
   { view: "resources", label: "חומרי עזר", icon: IconResources },
 ];
 
@@ -287,6 +300,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             onCreateHandled={() => setCreateLomdaForClientId(null)}
           />
         )}
+        {view === "tasks" && <TasksScreen onOpenLomda={openLomda} />}
         {view === "resources" && <SalesResourcesScreen />}
         {view === "users" && role === "admin" && <UsersScreen />}
       </main>

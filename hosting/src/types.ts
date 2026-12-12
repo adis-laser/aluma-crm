@@ -51,12 +51,14 @@ export type LmsSystem = (typeof LMS_SYSTEMS)[number];
 export type LomdaStatus = (typeof LOMDA_STATUSES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type Role = (typeof ROLES)[number];
-export type TaskType =
-  | "התאמת לומדה"
-  | "הכנת טופס ללקוח"
-  | "העלאה לשרת"
-  | "ולידציה"
-  | "שליחת חשבונית עסקה";
+export const TASK_TYPES = [
+  "התאמת לומדה",
+  "הכנת טופס ללקוח",
+  "העלאה לשרת",
+  "ולידציה",
+  "שליחת חשבונית עסקה",
+] as const;
+export type TaskType = (typeof TASK_TYPES)[number];
 
 export interface DashboardSummary {
   month: { from: string; to: string };
