@@ -509,7 +509,14 @@ function ConvertToClientForm({
         ח.פ / מספר עוסק *
         <input value={taxId} onChange={(e) => setTaxId(e.target.value)} required />
       </label>
-      <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
+      <FormFooter
+        busy={save.busy}
+        error={save.error}
+        saved={save.saved}
+        onCancel={onCancel}
+        submitLabel="✓ השלמת ההמרה ללקוח"
+        busyLabel="ממיר ללקוח..."
+      />
     </form>
   );
 }

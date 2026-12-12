@@ -75,16 +75,20 @@ export function FormFooter({
   error,
   saved,
   onCancel,
+  submitLabel = "שמירה",
+  busyLabel = "שומר...",
 }: {
   busy: boolean;
   error: string | null;
   saved: boolean;
   onCancel?: () => void;
+  submitLabel?: string;
+  busyLabel?: string;
 }) {
   return (
     <div className="form-actions">
       <button type="submit" disabled={busy}>
-        {busy ? "שומר..." : "שמירה"}
+        {busy ? busyLabel : submitLabel}
       </button>
       {onCancel && (
         <button type="button" className="secondary" onClick={onCancel}>
