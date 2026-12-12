@@ -43,3 +43,13 @@ export interface Lead {
   /** מזהה הפריט המקורי במונדיי, למעקב מיגרציה בלבד. */
   mondayItemId?: string;
 }
+
+/** הערה ביומן המעקב של ליד - טקסט חופשי עם חותמת זמן אוטומטית ומי רשם אותה. */
+export interface LeadNote {
+  id: string;
+  leadId: string;
+  text: string;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt: Timestamp;
+}

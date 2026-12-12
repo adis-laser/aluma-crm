@@ -102,6 +102,15 @@ export interface ClientUpdate {
   createdAt: string;
 }
 
+export interface LeadNote {
+  id: string;
+  leadId: string;
+  text: string;
+  authorName?: string | null;
+  authorEmail?: string | null;
+  createdAt: string;
+}
+
 export interface Contact {
   id: string;
   clientId: string;

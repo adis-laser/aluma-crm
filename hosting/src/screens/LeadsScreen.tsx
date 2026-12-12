@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { LEAD_SOURCES, LEAD_STATUSES, type Lead } from "../types";
+import { apiFetch } from "../api";
+import { LEAD_SOURCES, LEAD_STATUSES, type Lead, type LeadNote } from "../types";
 import {
   FormFooter,
   Status,
@@ -13,6 +14,12 @@ import {
   type FormFieldElement,
 } from "./common";
 
+function formatDateTime(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "—" : d.toLocaleString("he-IL");
+}
+
 /** לידים: רשימה עם סינון לפי סטטוס, ומסך יצירה/עריכה. */
 export function LeadsScreen() {
   const [filter, setFilter] = useState("");
@@ -25,6 +32,7 @@ export function LeadsScreen() {
         lead={editing === "new" ? undefined : editing}
         onSaved={() => setEditing(null)}
         onCancel={() => setEditing(null)}
+        onDeleted={() => setEditing(null)}
       />
     );
   }
@@ -135,7 +143,19 @@ type LeadValues = {
 };
 
 /** טופס ליד: יצירה (ללא lead) או עריכה. */
-function LeadForm({ lead, onSaved, onCancel }: { lead?: Lead; onSaved: () => void; onCancel: () => void }) {
+function LeadForm({
+  lead,
+  onSaved,
+  onCancel,
+  onDeleted,
+}: {
+  lead?: Lead;
+  onSaved: () => void;
+  onCancel: () => void;
+  onDeleted: () => void;
+}) {
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [values, setValues] = useState<LeadValues>({
     companyName: lead?.companyName ?? "",
     contactName: lead?.contactName ?? "",
@@ -172,9 +192,35 @@ function LeadForm({ lead, onSaved, onCancel }: { lead?: Lead; onSaved: () => voi
     });
   }
 
+  function onDelete() {
+    if (!lead) return;
+    if (!window.confirm(`למחוק לצמיתות את הליד "${lead.companyName}"?`)) return;
+    setDeleting(true);
+    setDeleteError(null);
+    apiFetch(`/leads/${lead.id}`, { method: "DELETE" })
+      .then(() => onDeleted())
+      .catch((err: unknown) => {
+        setDeleting(false);
+        setDeleteError(err instanceof Error ? err.message : String(err));
+      });
+  }
+
   return (
+    <>
     <section className="card">
-      <h2>{lead ? "עריכת ליד" : "ליד חדש"}</h2>
+      <div className="section-head">
+        <h2>{lead ? "עריכת ליד" : "ליד חדש"}</h2>
+        {lead && (
+          <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
+            {deleting ? "מוחק..." : "מחיקת ליד"}
+          </button>
+        )}
+      </div>
+      {deleteError && (
+        <p className="error" role="alert">
+          שגיאה במחיקה: {deleteError}
+        </p>
+      )}
       <form className="form-grid" onSubmit={onSubmit}>
         <label>
           שם החברה *
@@ -225,5 +271,62 @@ function LeadForm({ lead, onSaved, onCancel }: { lead?: Lead; onSaved: () => voi
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
     </section>
+    {lead && <LeadNotesSection leadId={lead.id} />}
+    </>
+  );
+}
+
+function LeadNotesSection({ leadId }: { leadId: string }) {
+  const notes = useApi<LeadNote[]>(`/leads/${leadId}/notes`);
+  return (
+    <section className="card">
+      <h2>הערות</h2>
+      <LeadNoteForm leadId={leadId} onSaved={() => notes.reload()} />
+      <Status state={notes}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין הערות עדיין.</p>
+          ) : (
+            <ul className="update-log">
+              {rows.map((n) => (
+                <li key={n.id}>
+                  <span className="update-log-date">
+                    {formatDateTime(n.createdAt)}
+                    {n.authorName ? ` · ${n.authorName}` : ""}
+                  </span>
+                  <span className="update-log-text">{n.text}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Status>
+    </section>
+  );
+}
+
+function LeadNoteForm({ leadId, onSaved }: { leadId: string; onSaved: () => void }) {
+  const [text, setText] = useState("");
+  const save = useSubmit();
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    save.submit(async () => {
+      await sendJson(`/leads/${leadId}/notes`, "POST", { text: trimmed });
+      setText("");
+      onSaved();
+    });
+  }
+
+  return (
+    <form className="form-grid subform" onSubmit={onSubmit}>
+      <label className="wide">
+        הערה חדשה
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} />
+      </label>
+      <FormFooter busy={save.busy} error={save.error} saved={save.saved} />
+    </form>
   );
 }

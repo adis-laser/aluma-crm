@@ -45,3 +45,38 @@ leadsRouter.patch("/:id", async (req, res) => {
   await ref.update(buildUpdate(req.body ?? {}, DATE_FIELDS));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
 });
+
+leadsRouter.delete("/:id", async (req, res) => {
+  const ref = (await findOr404("leads", req.params.id)).ref;
+  await ref.delete();
+  res.json({ ok: true });
+});
+
+/** יומן הערות על ליד: טקסט חופשי + חותמת זמן אוטומטית + מי רשם אותה. */
+leadsRouter.get("/:id/notes", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("leads")
+    .doc(req.params.id)
+    .collection("notes")
+    .orderBy("createdAt", "desc")
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+leadsRouter.post("/:id/notes", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const body = req.body ?? {};
+  requireFields(body, ["text"]);
+  const ref = admin.firestore().collection("leads").doc(req.params.id).collection("notes").doc();
+  const data = {
+    ...buildNew({ text: body.text }, []),
+    id: ref.id,
+    leadId: req.params.id,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
+  };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});

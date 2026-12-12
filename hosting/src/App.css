@@ -151,6 +151,15 @@ button.secondary:hover:not(:disabled) {
   background: #e2e7f0;
 }
 
+button.danger {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+button.danger:hover:not(:disabled) {
+  background: #f9d6d3;
+}
+
 .error {
   color: #b42318;
   margin: 0;
