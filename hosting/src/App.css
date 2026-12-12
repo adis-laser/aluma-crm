@@ -160,7 +160,7 @@ button.danger:hover:not(:disabled) {
   background: #f9d6d3;
 }
 
-.btn-convert-lead {
+.btn-cta-green {
   display: block;
   width: 100%;
   margin: 0 0 1rem;
@@ -172,7 +172,7 @@ button.danger:hover:not(:disabled) {
   border-radius: 10px;
 }
 
-.btn-convert-lead:hover:not(:disabled) {
+.btn-cta-green:hover:not(:disabled) {
   background: #0c6530;
 }
 

@@ -22,7 +22,13 @@ const CLIENT_STATUSES: ClientStatus[] = ["אונבורדינג לקוח", "פע�
 const SUBSCRIPTION_STATUSES: ClientSubscriptionStatus[] = ["בהמתנה", "פעיל", "לא פעיל", "נשלח טופס"];
 
 /** לקוחות: רשימה, יצירה, ומסך פרטי לקוח (אנשי קשר ולומדות). */
-export function ClientsScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) => void }) {
+export function ClientsScreen({
+  onOpenLomda,
+  onCreateLomda,
+}: {
+  onOpenLomda: (lomdaId: string) => void;
+  onCreateLomda: (clientId: string) => void;
+}) {
   const [selected, setSelected] = useState<Client | "new" | null>(null);
 
   if (selected === "new") {
@@ -35,6 +41,7 @@ export function ClientsScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) 
         client={selected}
         onBack={() => setSelected(null)}
         onOpenLomda={onOpenLomda}
+        onCreateLomda={onCreateLomda}
       />
     );
   }
@@ -205,10 +212,12 @@ function ClientDetail({
   client: initial,
   onBack,
   onOpenLomda,
+  onCreateLomda,
 }: {
   client: Client;
   onBack: () => void;
   onOpenLomda: (lomdaId: string) => void;
+  onCreateLomda: (clientId: string) => void;
 }) {
   const [client, setClient] = useState(initial);
   const [addingContact, setAddingContact] = useState(false);
@@ -301,6 +310,9 @@ function ClientDetail({
 
       <section className="card">
         <h2>לומדות הלקוח</h2>
+        <button type="button" className="btn-cta-green" onClick={() => onCreateLomda(client.id)}>
+          ✓ פתח לומדה
+        </button>
         <Status state={lomdas}>
           {(rows) =>
             rows.length === 0 ? (

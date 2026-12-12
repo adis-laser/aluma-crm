@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   LMS_SYSTEMS,
   LOMDA_STATUSES,
@@ -27,12 +27,25 @@ import {
 export function LomdasScreen({
   selectedId,
   onSelect,
+  createForClientId,
+  onCreateHandled,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  createForClientId?: string | null;
+  onCreateHandled?: () => void;
 }) {
   const clients = useApi<Client[]>("/clients");
   const [creating, setCreating] = useState(false);
+  const [presetClientId, setPresetClientId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (createForClientId) {
+      setPresetClientId(createForClientId);
+      setCreating(true);
+      onCreateHandled?.();
+    }
+  }, [createForClientId, onCreateHandled]);
 
   return (
     <Status state={clients}>
@@ -42,7 +55,18 @@ export function LomdasScreen({
         }
         if (creating) {
           return (
-            <LomdaForm clients={clientRows} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />
+            <LomdaForm
+              clients={clientRows}
+              initialClientId={presetClientId ?? undefined}
+              onSaved={() => {
+                setCreating(false);
+                setPresetClientId(null);
+              }}
+              onCancel={() => {
+                setCreating(false);
+                setPresetClientId(null);
+              }}
+            />
           );
         }
         return <LomdaList clients={clientRows} onCreate={() => setCreating(true)} onOpen={onSelect} />;
@@ -63,6 +87,10 @@ function LomdaList({
   const lomdas = useApi<Lomda[]>("/lomdas");
   const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "—";
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [endingThisMonth, setEndingThisMonth] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   return (
     <section className="card">
@@ -85,39 +113,94 @@ function LomdaList({
       </div>
       <Status state={lomdas}>
         {(allRows) => {
+          const types = Array.from(new Set(allRows.map((l) => l.type))).sort((a, b) => a.localeCompare(b, "he"));
           const term = search.trim().toLowerCase();
-          const rows = term
+          let rows = term
             ? allRows.filter(
                 (l) => clientName(l.clientId).toLowerCase().includes(term) || l.type.toLowerCase().includes(term)
               )
             : allRows;
-          return rows.length === 0 ? (
-            <p className="muted">{term ? "לא נמצאו לומדות מתאימות." : "אין לומדות להצגה."}</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>לקוח</th>
-                  <th>סוג לומדה</th>
-                  <th>מערכת LMS</th>
-                  <th>סטטוס</th>
-                  <th>תחילת רישיון</th>
-                  <th>סיום רישיון</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((l) => (
-                  <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
-                    <td>{clientName(l.clientId)}</td>
-                    <td>{l.type}</td>
-                    <td>{l.lmsSystem}</td>
-                    <td>{l.status}</td>
-                    <td>{formatDate(l.licenseStartDate)}</td>
-                    <td>{formatDate(l.licenseEndDate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          if (typeFilter) rows = rows.filter((l) => l.type === typeFilter);
+          if (endingThisMonth) {
+            const now = new Date();
+            rows = rows.filter((l) => {
+              const d = l.licenseEndDate ? new Date(l.licenseEndDate) : null;
+              return !!d && !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            });
+          } else {
+            if (dateFrom) rows = rows.filter((l) => l.licenseEndDate && isoToDateInput(l.licenseEndDate) >= dateFrom);
+            if (dateTo) rows = rows.filter((l) => l.licenseEndDate && isoToDateInput(l.licenseEndDate) <= dateTo);
+          }
+          return (
+            <>
+              <div className="toolbar lomda-filters">
+                <label className="filter">
+                  סוג לומדה
+                  <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                    <option value="">הכול</option>
+                    {types.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="filter">
+                  סיום רישיון מ-
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    disabled={endingThisMonth}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                  />
+                </label>
+                <label className="filter">
+                  עד
+                  <input
+                    type="date"
+                    value={dateTo}
+                    disabled={endingThisMonth}
+                    onChange={(e) => setDateTo(e.target.value)}
+                  />
+                </label>
+                <label className="filter">
+                  <input
+                    type="checkbox"
+                    checked={endingThisMonth}
+                    onChange={(e) => setEndingThisMonth(e.target.checked)}
+                  />
+                  רישיון מסתיים החודש
+                </label>
+              </div>
+              {rows.length === 0 ? (
+                <p className="muted">אין לומדות מתאימות לסינון.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>לקוח</th>
+                      <th>סוג לומדה</th>
+                      <th>מערכת LMS</th>
+                      <th>סטטוס</th>
+                      <th>תחילת רישיון</th>
+                      <th>סיום רישיון</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((l) => (
+                      <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
+                        <td>{clientName(l.clientId)}</td>
+                        <td>{l.type}</td>
+                        <td>{l.lmsSystem}</td>
+                        <td>{l.status}</td>
+                        <td>{formatDate(l.licenseStartDate)}</td>
+                        <td>{formatDate(l.licenseEndDate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </>
           );
         }}
       </Status>
@@ -205,16 +288,18 @@ type LomdaValues = {
 function LomdaForm({
   lomda,
   clients,
+  initialClientId,
   onSaved,
   onCancel,
 }: {
   lomda?: Lomda;
   clients: Client[];
+  initialClientId?: string;
   onSaved: (lomda: Lomda) => void;
   onCancel?: () => void;
 }) {
   const [values, setValues] = useState<LomdaValues>({
-    clientId: lomda?.clientId ?? "",
+    clientId: lomda?.clientId ?? initialClientId ?? "",
     type: lomda?.type ?? "",
     userCount: numberToInput(lomda?.userCount),
     annualPrice: numberToInput(lomda?.annualPrice),

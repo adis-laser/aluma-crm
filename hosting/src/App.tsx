@@ -184,6 +184,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [lomdaId, setLomdaId] = useState<string | null>(null);
   // ליד שנפתח מתוך הדשבורד - נטען בלשונית הלידים
   const [openLead, setOpenLead] = useState<Lead | null>(null);
+  // לקוח שעבורו נפתח טופס "לומדה חדשה" מתוך מסך הלקוח
+  const [createLomdaForClientId, setCreateLomdaForClientId] = useState<string | null>(null);
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
@@ -191,6 +193,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   function changeView(next: View) {
     setLomdaId(null);
     setOpenLead(null);
+    setCreateLomdaForClientId(null);
     setView(next);
     setSidebarOpen(false);
   }
@@ -203,6 +206,12 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   function openLeadFromDashboard(lead: Lead) {
     setOpenLead(lead);
     setView("leads");
+  }
+
+  function createLomdaForClient(clientId: string) {
+    setLomdaId(null);
+    setCreateLomdaForClientId(clientId);
+    setView("lomdas");
   }
 
   return (
@@ -245,8 +254,15 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         </button>
         {view === "dashboard" && <DashboardScreen onOpenLead={openLeadFromDashboard} />}
         {view === "leads" && <LeadsScreen openLead={openLead} onLeadOpened={() => setOpenLead(null)} />}
-        {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
-        {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
+        {view === "clients" && <ClientsScreen onOpenLomda={openLomda} onCreateLomda={createLomdaForClient} />}
+        {view === "lomdas" && (
+          <LomdasScreen
+            selectedId={lomdaId}
+            onSelect={setLomdaId}
+            createForClientId={createLomdaForClientId}
+            onCreateHandled={() => setCreateLomdaForClientId(null)}
+          />
+        )}
         {view === "resources" && <SalesResourcesScreen />}
         {view === "users" && role === "admin" && <UsersScreen />}
       </main>

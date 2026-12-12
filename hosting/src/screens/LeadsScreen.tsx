@@ -181,12 +181,21 @@ function LeadTable({
         if (filter) {
           return <LeadStatusGroupTable rows={rows} onOpen={onOpen} />;
         }
-        const groups: { status: string; rows: Lead[] }[] = LEAD_STATUSES.map((status) => ({
+        // לידים שהומרו ללקוח לא מוצגים ברשימה הרגילה - אפשר לראות אותם עם סינון סטטוס מפורש.
+        const visibleStatuses = LEAD_STATUSES.filter((s) => s !== "הומר ללקוח קבוע");
+        const groups: { status: string; rows: Lead[] }[] = visibleStatuses.map((status) => ({
           status,
           rows: rows.filter((l) => l.status === status),
         })).filter((g) => g.rows.length > 0);
         const otherRows = rows.filter((l) => !(LEAD_STATUSES as readonly string[]).includes(l.status));
         if (otherRows.length > 0) groups.push({ status: "אחר", rows: otherRows });
+        if (groups.length === 0) {
+          return (
+            <p className="muted">
+              אין לידים פתוחים להצגה. לידים שהומרו ללקוח מוצגים בסינון סטטוס "הומר ללקוח קבוע".
+            </p>
+          );
+        }
         return (
           <div className="lead-groups">
             {groups.map((g) => (
@@ -347,7 +356,7 @@ function LeadForm({
         </p>
       )}
       {lead && !convertedClientId && !converting && (
-        <button type="button" className="btn-convert-lead" onClick={() => setConverting(true)}>
+        <button type="button" className="btn-cta-green" onClick={() => setConverting(true)}>
           ✓ המר ללקוח
         </button>
       )}
