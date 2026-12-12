@@ -22,8 +22,13 @@ import {
   transformLomdaTask,
 } from "./transform";
 
-admin.initializeApp();
+if (admin.apps.length === 0) {
+  admin.initializeApp();
+}
 const db = admin.firestore();
+// כמה שדות אופציונליים (תאריכים/מספרים/מיילים) יוצאים undefined כשהעמודה
+// במונדיי ריקה - זה תקין עבור הסכמה שלנו, רק ש-Firestore דוחה undefined כברירת מחדל.
+db.settings({ ignoreUndefinedProperties: true });
 
 const BATCH_LIMIT = 450; // מרווח ביטחון מתחת למגבלת 500 הכתיבות ל-batch.
 
@@ -163,7 +168,7 @@ async function migrateLomdaTasks(lomdaIdMap: Map<string, string>): Promise<void>
   );
 }
 
-async function main(): Promise<void> {
+export async function runMigration(): Promise<void> {
   const clientIdMap = await migrateClients();
   await migrateLeads(clientIdMap);
   await migrateContacts(clientIdMap);
@@ -172,7 +177,11 @@ async function main(): Promise<void> {
   console.log("המיגרציה הושלמה.");
 }
 
-main().catch((err) => {
-  console.error("המיגרציה נכשלה:", err);
-  process.exitCode = 1;
-});
+// רץ אוטומטית רק כשהקובץ מופעל ישירות (npm run migrate:monday), לא כשהוא
+// מיובא כמודול (למשל מ-endpoint זמני ב-Cloud Functions).
+if (require.main === module) {
+  runMigration().catch((err) => {
+    console.error("המיגרציה נכשלה:", err);
+    process.exitCode = 1;
+  });
+}

@@ -10,6 +10,7 @@ export interface MondayColumnValue {
   id: string;
   text: string | null;
   value: string | null;
+  linked_item_ids?: string[];
 }
 
 export interface MondayItem {
@@ -60,6 +61,17 @@ async function mondayRequest<T>(
   return json.data as T;
 }
 
+// column_values.value חוזר ריק עבור עמודות board_relation ב-API 2024-10;
+// צריך את ה-fragment הטיפוסי כדי לקבל את ה-IDs של הפריטים המקושרים.
+const COLUMN_VALUES_FRAGMENT = `
+  id
+  text
+  value
+  ... on BoardRelationValue {
+    linked_item_ids
+  }
+`;
+
 const ITEMS_PAGE_QUERY = `
   query ($boardId: [ID!], $cursor: String, $limit: Int!) {
     boards(ids: $boardId) {
@@ -69,7 +81,7 @@ const ITEMS_PAGE_QUERY = `
           id
           name
           group { id title }
-          column_values { id text value }
+          column_values { ${COLUMN_VALUES_FRAGMENT} }
         }
       }
     }
@@ -84,7 +96,7 @@ const ITEMS_PAGE_NEXT_QUERY = `
         id
         name
         group { id title }
-        column_values { id text value }
+        column_values { ${COLUMN_VALUES_FRAGMENT} }
       }
     }
   }
@@ -140,6 +152,9 @@ export function colRawValue(
 
 /** מחלץ מזהי פריטים מקושרים מעמודת board_relation. */
 export function colLinkedItemIds(item: MondayItem, columnId: string): string[] {
+  const col = item.column_values.find((c) => c.id === columnId);
+  if (col?.linked_item_ids?.length) return col.linked_item_ids.map(String);
+  // גיבוי לתאימות עם גרסאות API ישנות יותר, שבהן value מכיל linkedPulseIds.
   const raw = colRawValue(item, columnId) as { linkedPulseIds?: Array<{ linkedPulseId: number }> } | null;
   return raw?.linkedPulseIds?.map((l) => String(l.linkedPulseId)) ?? [];
 }
