@@ -742,6 +742,92 @@ button.danger:hover:not(:disabled) {
   line-height: 1.6;
 }
 
+/* ---------- מחירון בנייד - אקורדיון ---------- */
+
+.price-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.price-accordion-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.9rem;
+}
+
+.price-accordion-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.price-accordion-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.price-accordion-item summary::after {
+  content: "▾";
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.price-accordion-item[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.price-accordion-item .price-fields {
+  margin: 0.7rem 0 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.price-accordion-item .price-fields > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.price-accordion-item .price-fields dt {
+  color: var(--muted);
+}
+
+.price-accordion-item .price-fields dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.price-accordion-item-editing {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.price-edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.price-edit-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 /* ---------- טבלאות ---------- */
 
 .dashboard section.card,

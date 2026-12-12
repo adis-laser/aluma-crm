@@ -1,6 +1,21 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import type { LicensePriceRow, LmsPriceRow } from "../types";
 import { Status, emptyToNull, sendJson, useApi } from "./common";
+
+/** true כשרוחב המסך מתחת לסף הנייד - לעבור בין טבלה למסך רחב לאקורדיון בנייד. */
+function useIsMobile(breakpoint = 720): boolean {
+  const query = `(max-width: ${breakpoint}px)`;
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(query).matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const handler = () => setIsMobile(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, [query]);
+
+  return isMobile;
+}
 
 /**
  * עמוד "חומרי עזר" - תוכן שהועתק מתיקיית "מידע עזר למכירה" במונדיי (קישורים,
@@ -18,62 +33,97 @@ const LINKS: { label: string; url: string }[] = [
   { label: "הצהרת נגישות", url: "https://hadrachot.co.il/נגישות/" },
 ];
 
+const LICENSE_TIERS: { key: keyof LicensePriceFields; label: string }[] = [
+  { key: "upTo100", label: "עד 100" },
+  { key: "upTo250", label: "עד 250" },
+  { key: "upTo350", label: "עד 350" },
+  { key: "upTo400", label: "עד 400" },
+  { key: "upTo500", label: "עד 500" },
+  { key: "upTo1000", label: "עד 1000" },
+];
+
 function LicensePriceTable() {
   const rows = useApi<LicensePriceRow[]>("/price-list/license");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const isMobile = useIsMobile();
 
   return (
     <Status state={rows}>
-      {(data) => (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>תיאור</th>
-                <th>עד 100</th>
-                <th>עד 250</th>
-                <th>עד 350</th>
-                <th>עד 400</th>
-                <th>עד 500</th>
-                <th>עד 1000</th>
-                <th>הערות</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+      {(data) => {
+        const onDone = (updated: LicensePriceRow) => {
+          rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+          setEditingId(null);
+        };
+        const onCancel = () => setEditingId(null);
+
+        if (isMobile) {
+          return (
+            <div className="price-accordion">
               {data.map((r) =>
                 editingId === r.id ? (
-                  <LicensePriceEditRow
-                    key={r.id}
-                    row={r}
-                    onDone={(updated) => {
-                      rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                      setEditingId(null);
-                    }}
-                    onCancel={() => setEditingId(null)}
-                  />
+                  <LicensePriceEditRow key={r.id} row={r} layout="stacked" onDone={onDone} onCancel={onCancel} />
                 ) : (
-                  <tr key={r.id}>
-                    <td>{r.name}</td>
-                    <td>{r.upTo100 ?? "-"}</td>
-                    <td>{r.upTo250 ?? "-"}</td>
-                    <td>{r.upTo350 ?? "-"}</td>
-                    <td>{r.upTo400 ?? "-"}</td>
-                    <td>{r.upTo500 ?? "-"}</td>
-                    <td>{r.upTo1000 ?? "-"}</td>
-                    <td className="muted">{r.notes ?? ""}</td>
-                    <td>
-                      <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
-                        עריכה
-                      </button>
-                    </td>
-                  </tr>
+                  <details key={r.id} className="price-accordion-item">
+                    <summary>{r.name}</summary>
+                    <dl className="price-fields">
+                      {LICENSE_TIERS.map((t) => (
+                        <div key={t.key}>
+                          <dt>{t.label}</dt>
+                          <dd>{r[t.key] ?? "-"}</dd>
+                        </div>
+                      ))}
+                      <div>
+                        <dt>הערות</dt>
+                        <dd className="muted">{r.notes ?? ""}</dd>
+                      </div>
+                    </dl>
+                    <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                      עריכה
+                    </button>
+                  </details>
                 )
               )}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+          );
+        }
+
+        return (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>תיאור</th>
+                  {LICENSE_TIERS.map((t) => (
+                    <th key={t.key}>{t.label}</th>
+                  ))}
+                  <th>הערות</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((r) =>
+                  editingId === r.id ? (
+                    <LicensePriceEditRow key={r.id} row={r} layout="table" onDone={onDone} onCancel={onCancel} />
+                  ) : (
+                    <tr key={r.id}>
+                      <td>{r.name}</td>
+                      {LICENSE_TIERS.map((t) => (
+                        <td key={t.key}>{r[t.key] ?? "-"}</td>
+                      ))}
+                      <td className="muted">{r.notes ?? ""}</td>
+                      <td>
+                        <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                          עריכה
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
     </Status>
   );
 }
@@ -82,10 +132,12 @@ type LicensePriceFields = Omit<LicensePriceRow, "id" | "order" | "name">;
 
 function LicensePriceEditRow({
   row,
+  layout,
   onDone,
   onCancel,
 }: {
   row: LicensePriceRow;
+  layout: "table" | "stacked";
   onDone: (updated: LicensePriceRow) => void;
   onCancel: () => void;
 }) {
@@ -126,39 +178,51 @@ function LicensePriceEditRow({
     }
   }
 
+  const actions = (
+    <>
+      <button type="button" disabled={busy} onClick={onSave}>
+        {busy ? "שומר..." : "שמירה"}
+      </button>
+      <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+        ביטול
+      </button>
+      {error && <span className="error">{error}</span>}
+    </>
+  );
+
+  if (layout === "stacked") {
+    return (
+      <div className="price-accordion-item price-accordion-item-editing">
+        <strong>{row.name}</strong>
+        <div className="price-edit-fields">
+          {LICENSE_TIERS.map((t) => (
+            <label key={t.key}>
+              {t.label}
+              <input value={values[t.key]} onChange={set(t.key)} className="cell-input" />
+            </label>
+          ))}
+          <label>
+            הערות
+            <input value={values.notes} onChange={set("notes")} className="cell-input" />
+          </label>
+        </div>
+        <div className="cell-actions">{actions}</div>
+      </div>
+    );
+  }
+
   return (
     <tr>
       <td>{row.name}</td>
-      <td>
-        <input value={values.upTo100} onChange={set("upTo100")} className="cell-input" />
-      </td>
-      <td>
-        <input value={values.upTo250} onChange={set("upTo250")} className="cell-input" />
-      </td>
-      <td>
-        <input value={values.upTo350} onChange={set("upTo350")} className="cell-input" />
-      </td>
-      <td>
-        <input value={values.upTo400} onChange={set("upTo400")} className="cell-input" />
-      </td>
-      <td>
-        <input value={values.upTo500} onChange={set("upTo500")} className="cell-input" />
-      </td>
-      <td>
-        <input value={values.upTo1000} onChange={set("upTo1000")} className="cell-input" />
-      </td>
+      {LICENSE_TIERS.map((t) => (
+        <td key={t.key}>
+          <input value={values[t.key]} onChange={set(t.key)} className="cell-input" />
+        </td>
+      ))}
       <td>
         <input value={values.notes} onChange={set("notes")} className="cell-input" />
       </td>
-      <td className="cell-actions">
-        <button type="button" disabled={busy} onClick={onSave}>
-          {busy ? "שומר..." : "שמירה"}
-        </button>
-        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
-          ביטול
-        </button>
-        {error && <span className="error">{error}</span>}
-      </td>
+      <td className="cell-actions">{actions}</td>
     </tr>
   );
 }
@@ -166,61 +230,97 @@ function LicensePriceEditRow({
 function LmsPriceTable() {
   const rows = useApi<LmsPriceRow[]>("/price-list/lms");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const isMobile = useIsMobile();
 
   return (
     <Status state={rows}>
-      {(data) => (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>תיאור</th>
-                <th>מחיר (ש"ח)</th>
-                <th>שפה נוספת</th>
-                <th>הערות</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+      {(data) => {
+        const onDone = (updated: LmsPriceRow) => {
+          rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+          setEditingId(null);
+        };
+        const onCancel = () => setEditingId(null);
+
+        if (isMobile) {
+          return (
+            <div className="price-accordion">
               {data.map((r) =>
                 editingId === r.id ? (
-                  <LmsPriceEditRow
-                    key={r.id}
-                    row={r}
-                    onDone={(updated) => {
-                      rows.mutate((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                      setEditingId(null);
-                    }}
-                    onCancel={() => setEditingId(null)}
-                  />
+                  <LmsPriceEditRow key={r.id} row={r} layout="stacked" onDone={onDone} onCancel={onCancel} />
                 ) : (
-                  <tr key={r.id}>
-                    <td>{r.name}</td>
-                    <td>{r.price}</td>
-                    <td className="muted">{r.extraLang ?? ""}</td>
-                    <td className="muted">{r.notes ?? ""}</td>
-                    <td>
-                      <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
-                        עריכה
-                      </button>
-                    </td>
-                  </tr>
+                  <details key={r.id} className="price-accordion-item">
+                    <summary>{r.name}</summary>
+                    <dl className="price-fields">
+                      <div>
+                        <dt>מחיר (ש"ח)</dt>
+                        <dd>{r.price}</dd>
+                      </div>
+                      <div>
+                        <dt>שפה נוספת</dt>
+                        <dd className="muted">{r.extraLang ?? ""}</dd>
+                      </div>
+                      <div>
+                        <dt>הערות</dt>
+                        <dd className="muted">{r.notes ?? ""}</dd>
+                      </div>
+                    </dl>
+                    <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                      עריכה
+                    </button>
+                  </details>
                 )
               )}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+          );
+        }
+
+        return (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>תיאור</th>
+                  <th>מחיר (ש"ח)</th>
+                  <th>שפה נוספת</th>
+                  <th>הערות</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((r) =>
+                  editingId === r.id ? (
+                    <LmsPriceEditRow key={r.id} row={r} layout="table" onDone={onDone} onCancel={onCancel} />
+                  ) : (
+                    <tr key={r.id}>
+                      <td>{r.name}</td>
+                      <td>{r.price}</td>
+                      <td className="muted">{r.extraLang ?? ""}</td>
+                      <td className="muted">{r.notes ?? ""}</td>
+                      <td>
+                        <button type="button" className="secondary" onClick={() => setEditingId(r.id)}>
+                          עריכה
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
     </Status>
   );
 }
 
 function LmsPriceEditRow({
   row,
+  layout,
   onDone,
   onCancel,
 }: {
   row: LmsPriceRow;
+  layout: "table" | "stacked";
   onDone: (updated: LmsPriceRow) => void;
   onCancel: () => void;
 }) {
@@ -253,6 +353,41 @@ function LmsPriceEditRow({
     }
   }
 
+  const actions = (
+    <>
+      <button type="button" disabled={busy} onClick={onSave}>
+        {busy ? "שומר..." : "שמירה"}
+      </button>
+      <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+        ביטול
+      </button>
+      {error && <span className="error">{error}</span>}
+    </>
+  );
+
+  if (layout === "stacked") {
+    return (
+      <div className="price-accordion-item price-accordion-item-editing">
+        <strong>{row.name}</strong>
+        <div className="price-edit-fields">
+          <label>
+            מחיר (ש"ח)
+            <input value={values.price} onChange={set("price")} className="cell-input" />
+          </label>
+          <label>
+            שפה נוספת
+            <input value={values.extraLang} onChange={set("extraLang")} className="cell-input" />
+          </label>
+          <label>
+            הערות
+            <input value={values.notes} onChange={set("notes")} className="cell-input" />
+          </label>
+        </div>
+        <div className="cell-actions">{actions}</div>
+      </div>
+    );
+  }
+
   return (
     <tr>
       <td>{row.name}</td>
@@ -265,15 +400,7 @@ function LmsPriceEditRow({
       <td>
         <input value={values.notes} onChange={set("notes")} className="cell-input" />
       </td>
-      <td className="cell-actions">
-        <button type="button" disabled={busy} onClick={onSave}>
-          {busy ? "שומר..." : "שמירה"}
-        </button>
-        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
-          ביטול
-        </button>
-        {error && <span className="error">{error}</span>}
-      </td>
+      <td className="cell-actions">{actions}</td>
     </tr>
   );
 }
