@@ -86,11 +86,12 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
       <Status state={clients}>
         {(allRows) => {
           const term = search.trim().toLowerCase();
-          const rows = term
+          const filtered = term
             ? allRows.filter(
                 (c) => c.name.toLowerCase().includes(term) || c.taxId?.toLowerCase().includes(term)
               )
             : allRows;
+          const rows = [...filtered].sort((a, b) => a.name.localeCompare(b.name, "he"));
           return rows.length === 0 ? (
             <p className="muted">{term ? "לא נמצאו לקוחות מתאימים." : "אין לקוחות להצגה."}</p>
           ) : (
