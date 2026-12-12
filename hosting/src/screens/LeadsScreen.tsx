@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { apiFetch } from "../api";
 import { LEAD_SOURCES, LEAD_STATUSES, type Client, type Lead, type LeadNote } from "../types";
 import {
@@ -89,10 +89,23 @@ function ContactActions({ phone }: { phone: string }) {
 }
 
 /** לידים: רשימה עם סינון לפי סטטוס, ומסך יצירה/עריכה. */
-export function LeadsScreen() {
+export function LeadsScreen({
+  openLead,
+  onLeadOpened,
+}: {
+  openLead?: Lead | null;
+  onLeadOpened?: () => void;
+} = {}) {
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Lead | "new" | null>(null);
+
+  useEffect(() => {
+    if (openLead) {
+      setEditing(openLead);
+      onLeadOpened?.();
+    }
+  }, [openLead, onLeadOpened]);
 
   if (editing) {
     return (

@@ -284,7 +284,7 @@ function Metric({ label, value, tone }: { label: string; value: number | undefin
   );
 }
 
-export function DashboardScreen() {
+export function DashboardScreen({ onOpenLead }: { onOpenLead?: (lead: Lead) => void } = {}) {
   const summary = useApi<DashboardSummary>("/dashboard");
   const leads = useApi<Lead[]>("/leads");
   const clients = useApi<Client[]>("/clients");
@@ -345,7 +345,11 @@ export function DashboardScreen() {
                 </thead>
                 <tbody>
                   {rows.map((l) => (
-                    <tr key={l.id}>
+                    <tr
+                      key={l.id}
+                      className={onOpenLead ? "row-link" : undefined}
+                      onClick={onOpenLead ? () => onOpenLead(l) : undefined}
+                    >
                       <td>{l.companyName}</td>
                       <td>{l.contactName ?? "—"}</td>
                       <td dir="ltr">{l.phone ?? "—"}</td>

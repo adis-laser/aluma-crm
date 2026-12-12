@@ -8,7 +8,7 @@ import {
   type User,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import type { Role } from "./types";
+import type { Lead, Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
@@ -182,12 +182,15 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [view, setView] = useState<View>("dashboard");
   // לומדה שנפתחה מתוך מסך לקוח - נטענת בלשונית הלומדות
   const [lomdaId, setLomdaId] = useState<string | null>(null);
+  // ליד שנפתח מתוך הדשבורד - נטען בלשונית הלידים
+  const [openLead, setOpenLead] = useState<Lead | null>(null);
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
 
   function changeView(next: View) {
     setLomdaId(null);
+    setOpenLead(null);
     setView(next);
     setSidebarOpen(false);
   }
@@ -195,6 +198,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   function openLomda(id: string) {
     setLomdaId(id);
     setView("lomdas");
+  }
+
+  function openLeadFromDashboard(lead: Lead) {
+    setOpenLead(lead);
+    setView("leads");
   }
 
   return (
@@ -235,8 +243,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
           <IconMenu />
         </button>
-        {view === "dashboard" && <DashboardScreen />}
-        {view === "leads" && <LeadsScreen />}
+        {view === "dashboard" && <DashboardScreen onOpenLead={openLeadFromDashboard} />}
+        {view === "leads" && <LeadsScreen openLead={openLead} onLeadOpened={() => setOpenLead(null)} />}
         {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
         {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
         {view === "resources" && <SalesResourcesScreen />}
