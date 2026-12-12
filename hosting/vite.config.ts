@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 
-// Placeholder from /home/user/aluma-crm/.firebaserc - replace with the real project id once it exists.
-const FIREBASE_PROJECT_ID = "REPLACE_WITH_YOUR_FIREBASE_PROJECT_ID";
+const FIREBASE_PROJECT_ID = "aluma-crm";
 
 export default defineConfig({
   build: {
