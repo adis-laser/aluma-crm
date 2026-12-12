@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { auth } from "./firebase";
+import type { Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen } from "./screens/LomdasScreen";
+import { UsersScreen } from "./screens/UsersScreen";
 
-type View = "dashboard" | "leads" | "clients" | "lomdas";
+type View = "dashboard" | "leads" | "clients" | "lomdas" | "users";
 
 const TABS: { view: View; label: string }[] = [
   { view: "dashboard", label: "דשבורד" },
@@ -14,6 +16,9 @@ const TABS: { view: View; label: string }[] = [
   { view: "clients", label: "לקוחות" },
   { view: "lomdas", label: "לומדות" },
 ];
+
+// לשונית ניהול משתמשים - מוצגת רק לאדמין
+const USERS_TAB: { view: View; label: string } = { view: "users", label: "משתמשים" };
 
 function SignIn() {
   const [email, setEmail] = useState("");
@@ -61,10 +66,11 @@ function SignIn() {
   );
 }
 
-function Shell() {
+function Shell({ role }: { role: Role | null }) {
   const [view, setView] = useState<View>("dashboard");
   // לומדה שנפתחה מתוך מסך לקוח - נטענת בלשונית הלומדות
   const [lomdaId, setLomdaId] = useState<string | null>(null);
+  const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
 
   function changeView(next: View) {
     setLomdaId(null);
@@ -82,7 +88,7 @@ function Shell() {
         <div className="brand-nav">
           <h1>Aluma CRM</h1>
           <nav className="tabs">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.view}
                 type="button"
@@ -104,6 +110,7 @@ function Shell() {
       {view === "leads" && <LeadsScreen />}
       {view === "clients" && <ClientsScreen onOpenLomda={openLomda} />}
       {view === "lomdas" && <LomdasScreen selectedId={lomdaId} onSelect={setLomdaId} />}
+      {view === "users" && role === "admin" && <UsersScreen />}
     </main>
   );
 }
@@ -111,9 +118,31 @@ function Shell() {
 export default function App() {
   // undefined = טרם נבדק מצב ההתחברות
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // null = תפקיד לא ידוע או חסר ב-claim (מתייחסים כלא-אדמין)
+  const [role, setRole] = useState<Role | null>(null);
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
 
+  useEffect(() => {
+    if (!user) {
+      setRole(null);
+      return;
+    }
+    let cancelled = false;
+    user
+      .getIdTokenResult()
+      .then((result) => {
+        const claim: unknown = result.claims.role;
+        if (!cancelled) setRole(claim === "admin" || claim === "sales" ? claim : null);
+      })
+      .catch(() => {
+        if (!cancelled) setRole(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   if (user === undefined) return <div className="center"><p className="muted">טוען...</p></div>;
-  return user ? <Shell /> : <SignIn />;
+  return user ? <Shell role={role} /> : <SignIn />;
 }

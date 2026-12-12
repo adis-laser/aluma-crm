@@ -42,11 +42,15 @@ export const TASK_STATUSES = [
   "רכישה אין צורך",
 ] as const;
 
+// תפקידי משתמשים - זהים ל-functions/src/types/user.ts
+export const ROLES = ["admin", "sales"] as const;
+
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export type LmsSystem = (typeof LMS_SYSTEMS)[number];
 export type LomdaStatus = (typeof LOMDA_STATUSES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type Role = (typeof ROLES)[number];
 export type TaskType =
   | "התאמת לומדה"
   | "הכנת טופס ללקוח"
@@ -114,4 +118,11 @@ export interface LomdaTask {
   lomdaId: string;
   type: TaskType;
   status: TaskStatus;
+}
+
+export interface AppUser {
+  uid: string;
+  name: string;
+  email: string;
+  role: Role;
 }
