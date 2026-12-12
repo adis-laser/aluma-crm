@@ -4,6 +4,7 @@ import { ensureMorningClient } from "../integrations/morning/sync";
 import type { Client } from "../types/client";
 import { requireRole } from "./auth";
 import {
+  ApiError,
   buildNew,
   buildUpdate,
   findOr404,
@@ -80,6 +81,32 @@ clientsRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("clients", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, []));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
+/**
+ * מחיקת לקוח. חסום אם יש לו לומדות (חייבים למחוק/להעביר אותן קודם), כדי שלא
+ * יישארו לומדות עם clientId יתום. אנשי קשר ויומן העדכונים נמחקים ביחד.
+ */
+clientsRouter.delete("/:id", async (req, res) => {
+  const ref = (await findOr404("clients", req.params.id)).ref;
+  const db = admin.firestore();
+
+  const lomdasSnap = await db.collection("lomdas").where("clientId", "==", req.params.id).limit(1).get();
+  if (!lomdasSnap.empty) {
+    throw new ApiError(400, "לא ניתן למחוק לקוח שיש לו לומדות. יש למחוק או להעביר את הלומדות קודם.");
+  }
+
+  const [contactsSnap, updatesSnap] = await Promise.all([
+    db.collection("contacts").where("clientId", "==", req.params.id).get(),
+    ref.collection("updates").get(),
+  ]);
+  const batch = db.batch();
+  contactsSnap.docs.forEach((d) => batch.delete(d.ref));
+  updatesSnap.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(ref);
+  await batch.commit();
+
+  res.json({ ok: true });
 });
 
 /** עדכונים חופשיים עם תאריך על הלקוח (יומן מעקב), מהחדש לישן. */

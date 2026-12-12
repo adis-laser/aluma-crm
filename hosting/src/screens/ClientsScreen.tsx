@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { apiFetch } from "../api";
 import type {
   Client,
   ClientStatus,
@@ -232,9 +233,23 @@ function ClientDetail({
 }) {
   const [client, setClient] = useState(initial);
   const [addingContact, setAddingContact] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const contacts = useApi<Contact[]>(`/clients/${client.id}/contacts`);
   const lomdas = useApi<Lomda[]>(`/lomdas?clientId=${encodeURIComponent(client.id)}`);
   const updates = useApi<ClientUpdate[]>(`/clients/${client.id}/updates`);
+
+  function onDelete() {
+    if (!window.confirm(`למחוק לצמיתות את הלקוח "${client.name}"?`)) return;
+    setDeleting(true);
+    setDeleteError(null);
+    apiFetch(`/clients/${client.id}`, { method: "DELETE" })
+      .then(() => onBack())
+      .catch((err: unknown) => {
+        setDeleting(false);
+        setDeleteError(err instanceof Error ? err.message : String(err));
+      });
+  }
 
   return (
     <>
@@ -242,7 +257,15 @@ function ClientDetail({
         <button type="button" className="secondary" onClick={onBack}>
           חזרה לרשימה
         </button>
+        <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
+          {deleting ? "מוחק..." : "מחיקת לקוח"}
+        </button>
       </div>
+      {deleteError && (
+        <p className="error" role="alert">
+          שגיאה במחיקה: {deleteError}
+        </p>
+      )}
 
       <ClientForm client={client} onSaved={setClient} />
 
