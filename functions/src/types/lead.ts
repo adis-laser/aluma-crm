@@ -1,0 +1,45 @@
+import { Timestamp } from "firebase-admin/firestore";
+
+/** מקור ליד, כפי שמגיע מהטפסים/ערוצי השיווק הקיימים. */
+export type LeadSource =
+  | "אתר"
+  | "טופס באתר"
+  | "וואטסאפ"
+  | "פייסבוק"
+  | "יוטיוב"
+  | "המלצה/הפניה"
+  | "קמפיין"
+  | "מייל"
+  | "לקוח קיים";
+
+export type LeadStatus =
+  | "ליד חדש"
+  | "ממתין לפגישה/פולואפ"
+  | "נשלחה הצעת מחיר"
+  | "הומר ללקוח קבוע"
+  | "קר / לא רלוונטי";
+
+export interface Lead {
+  id: string;
+  companyName: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  source: LeadSource;
+  status: LeadStatus;
+  /** הטקסט המקורי של הסטטוס במונדיי (יש סטטוסים עדינים יותר, למשל "מעקב עדי"/"מעקב מורן"). */
+  rawStatus?: string;
+  /** עדי או מורן - בעל הליד. */
+  assignedTo?: string;
+  /** פולואפ מתוכנן (למשל חודש מהפגישה הראשונה). */
+  followUpDate?: Timestamp;
+  /** עמודת "שיחה ב-Claude" הקיימת במונדיי - לינק שמתעדכן אוטומטית. */
+  claudeConversationLink?: string;
+  /** מזוהה כשהליד נסגר לעסקה ("הומר ללקוח קבוע"). */
+  convertedToClientId?: string;
+  notes?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  /** מזהה הפריט המקורי במונדיי, למעקב מיגרציה בלבד. */
+  mondayItemId?: string;
+}

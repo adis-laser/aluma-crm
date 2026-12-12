@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : null;
+    }
+
+    function isAdmin() {
+      return role() == 'admin';
+    }
+
+    function isSales() {
+      return role() == 'sales';
+    }
+
+    // עדי (admin): גישה מלאה לכל האוספים.
+    // מורן (sales): לידים + מעקב מכירות, צפייה/עדכון לקוחות קיימים,
+    // מחירים/כספים של לומדות ורישיונות, הצעות מחיר/חשבוניות.
+    // משתמשים/הרשאות: admin בלבד.
+
+    match /leads/{leadId} {
+      allow read, write: if isAdmin() || isSales();
+    }
+
+    match /clients/{clientId} {
+      allow read, write: if isAdmin() || isSales();
+    }
+
+    match /contacts/{contactId} {
+      allow read, write: if isAdmin() || isSales();
+    }
+
+    match /lomdas/{lomdaId} {
+      allow read, write: if isAdmin() || isSales();
+
+      match /tasks/{taskId} {
+        allow read, write: if isAdmin() || isSales();
+      }
+    }
+
+    match /correspondence/{threadId} {
+      allow read: if isAdmin() || isSales();
+      // נכתב רק על ידי Cloud Functions (סנכרון ג'ימייל), לא ישירות מהלקוח.
+      allow write: if false;
+    }
+
+    match /alertsLog/{alertId} {
+      allow read: if isAdmin() || isSales();
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isAdmin();
+    }
+
+    // כל השאר: חסום כברירת מחדל.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
