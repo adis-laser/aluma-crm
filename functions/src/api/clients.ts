@@ -1,5 +1,7 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
+import { ensureMorningClient } from "../integrations/morning/sync";
+import type { Client } from "../types/client";
 import { requireRole } from "./auth";
 import {
   buildNew,
@@ -43,6 +45,15 @@ clientsRouter.post("/", async (req, res) => {
   const ref = admin.firestore().collection("clients").doc();
   const data = { id: ref.id, ...buildNew(body, []) };
   await ref.set(data);
+
+  // יוצר את הלקוח גם במורנינג. לא חוסם את יצירת הלקוח ב-CRM אם מורנינג לא מוגדר/נכשל.
+  try {
+    const morningClientId = await ensureMorningClient(data as unknown as Client);
+    (data as Record<string, unknown>).morningClientId = morningClientId;
+  } catch (err) {
+    console.error("ensureMorningClient failed for new client", ref.id, err);
+  }
+
   res.status(201).json(serialize(data));
 });
 

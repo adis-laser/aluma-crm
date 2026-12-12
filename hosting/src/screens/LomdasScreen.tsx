@@ -138,10 +138,52 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
             </button>
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
+          <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
           <LomdaTasks lomdaId={l.id} />
         </>
       )}
     </Status>
+  );
+}
+
+/** הפקת הצעת מחיר במורנינג עבור הלומדה (לפי המחיר השנתי שלה). */
+function MorningActions({ lomdaId, hasPrice }: { lomdaId: string; hasPrice: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ number: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function createQuote() {
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      const doc = await sendJson<{ id: string; number: number }>(
+        `/lomdas/${lomdaId}/morning/quote`,
+        "POST",
+        {}
+      );
+      setResult({ number: doc.number });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>מורנינג</h2>
+      {!hasPrice && <p className="muted">יש להזין מחיר שנתי ללומדה לפני הפקת הצעת מחיר.</p>}
+      <button type="button" className="secondary" onClick={createQuote} disabled={busy || !hasPrice}>
+        {busy ? "מפיק..." : "צור הצעת מחיר"}
+      </button>
+      {result && <p className="success">הצעת המחיר #{result.number} נוצרה במורנינג.</p>}
+      {error && (
+        <p className="error" role="alert">
+          שגיאה בהפקת הצעת מחיר: {error}
+        </p>
+      )}
+    </section>
   );
 }
 

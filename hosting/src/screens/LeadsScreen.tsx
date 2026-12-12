@@ -175,44 +175,72 @@ function LeadTable({
                 (l.contactName ?? "").toLowerCase().includes(term)
             )
           : allRows;
-        return rows.length === 0 ? (
-          <p className="muted">{term ? "לא נמצאו לידים מתאימים." : "אין לידים להצגה."}</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>שם החברה</th>
-                <th>איש קשר</th>
-                <th>טלפון</th>
-                <th>אימייל</th>
-                <th>מקור</th>
-                <th>סטטוס</th>
-                <th>פולואפ</th>
-                <th>נוצר בתאריך</th>
-                <th>פעולות</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((l) => (
-                <tr key={l.id} className="row-link" onClick={() => onOpen(l)}>
-                  <td>{l.companyName}</td>
-                  <td>{l.contactName ?? "—"}</td>
-                  <td dir="ltr">{l.phone ?? "—"}</td>
-                  <td dir="ltr">{l.email ?? "—"}</td>
-                  <td>{l.source}</td>
-                  <td>
-                    <LeadStatusBadge status={l.status} />
-                  </td>
-                  <td>{formatDate(l.followUpDate)}</td>
-                  <td>{formatDate(l.createdAt)}</td>
-                  <td>{l.phone && <ContactActions phone={l.phone} />}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        if (rows.length === 0) {
+          return <p className="muted">{term ? "לא נמצאו לידים מתאימים." : "אין לידים להצגה."}</p>;
+        }
+        if (filter) {
+          return <LeadStatusGroupTable rows={rows} onOpen={onOpen} />;
+        }
+        const groups: { status: string; rows: Lead[] }[] = LEAD_STATUSES.map((status) => ({
+          status,
+          rows: rows.filter((l) => l.status === status),
+        })).filter((g) => g.rows.length > 0);
+        const otherRows = rows.filter((l) => !(LEAD_STATUSES as readonly string[]).includes(l.status));
+        if (otherRows.length > 0) groups.push({ status: "אחר", rows: otherRows });
+        return (
+          <div className="lead-groups">
+            {groups.map((g) => (
+              <details key={g.status} className="lead-group" open>
+                <summary>
+                  <span className="lead-group-title">
+                    <LeadStatusBadge status={g.status} />
+                    <span className="lead-group-count">{g.rows.length}</span>
+                  </span>
+                </summary>
+                <LeadStatusGroupTable rows={g.rows} onOpen={onOpen} />
+              </details>
+            ))}
+          </div>
         );
       }}
     </Status>
+  );
+}
+
+function LeadStatusGroupTable({ rows, onOpen }: { rows: Lead[]; onOpen: (lead: Lead) => void }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>שם החברה</th>
+          <th>איש קשר</th>
+          <th>טלפון</th>
+          <th>אימייל</th>
+          <th>מקור</th>
+          <th>סטטוס</th>
+          <th>פולואפ</th>
+          <th>נוצר בתאריך</th>
+          <th>פעולות</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((l) => (
+          <tr key={l.id} className="row-link" onClick={() => onOpen(l)}>
+            <td>{l.companyName}</td>
+            <td>{l.contactName ?? "—"}</td>
+            <td dir="ltr">{l.phone ?? "—"}</td>
+            <td dir="ltr">{l.email ?? "—"}</td>
+            <td>{l.source}</td>
+            <td>
+              <LeadStatusBadge status={l.status} />
+            </td>
+            <td>{formatDate(l.followUpDate)}</td>
+            <td>{formatDate(l.createdAt)}</td>
+            <td>{l.phone && <ContactActions phone={l.phone} />}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -301,11 +329,6 @@ function LeadForm({
       <div className="section-head">
         <h2>{lead ? "עריכת ליד" : "ליד חדש"}</h2>
         <div className="toolbar">
-          {lead && !convertedClientId && (
-            <button type="button" className="secondary" onClick={() => setConverting((v) => !v)}>
-              {converting ? "ביטול המרה" : "המרה ללקוח"}
-            </button>
-          )}
           {lead && (
             <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
               {deleting ? "מוחק..." : "מחיקת ליד"}
@@ -322,6 +345,11 @@ function LeadForm({
         <p className="success">
           הליד הומר ללקוח "{convertedClientName}" - אפשר למצוא אותו בלשונית "לקוחות".
         </p>
+      )}
+      {lead && !convertedClientId && !converting && (
+        <button type="button" className="btn-convert-lead" onClick={() => setConverting(true)}>
+          ✓ המר ללקוח
+        </button>
       )}
       {lead && converting && !convertedClientId && (
         <ConvertToClientForm

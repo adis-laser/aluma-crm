@@ -1,16 +1,18 @@
 /**
  * לקוח HTTP דק ל-API של Morning (המותג הקודם: חשבונית ירוקה / Green Invoice).
- * דורש משתנים: MORNING_API_KEY_ID, MORNING_API_KEY_SECRET.
+ * דורש משתנים: MORNING_API_KEY_ID, MORNING_API_KEY_SECRET (מפתח API מתוך חשבון Morning,
+ * לא קיימים עדיין בסביבה הזו - יש להגדיר אותם לפני שהאינטגרציה תעבוד בפועל).
  * MORNING_API_BASE_URL אופציונלי. ברירת המחדל היא כתובת חשבונית ירוקה, כי
- * העסק עבר מיתוג ל-Morning: יש לאמת את הכתובת, מבנה ה-auth ושדות ה-payload
- * מול התיעוד והחשבון האמיתי לפני ייצור. עד אז כל הפונקציות כאן לא מאומתות.
+ * העסק עבר מיתוג ל-Morning. סוגי המסמך ומבנה שורת ה-income אומתו מול סכימת
+ * ה-API האמיתית (מחבר ה-MCP של Morning); מבנה ה-auth (/account/token) טרם
+ * נבדק בפועל מול חשבון אמיתי - יש לאמת לפני ייצור.
  */
 
 const DEFAULT_BASE_URL = "https://api.greeninvoice.co.il/api/v1";
 
-/** סוגי מסמך (ערכי מוסכמה של חשבונית ירוקה - לאמת מול החשבון האמיתי לפני שימוש). */
-export const DOCUMENT_TYPE_QUOTE = 10300;
-export const DOCUMENT_TYPE_TAX_INVOICE = 320;
+/** סוגי מסמך (קודים מאומתים מול סכימת ה-API של Morning). */
+export const DOCUMENT_TYPE_QUOTE = 10;
+export const DOCUMENT_TYPE_TAX_INVOICE = 305;
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
@@ -110,7 +112,7 @@ export interface MorningDocument {
   number: number;
 }
 
-/** יוצר מסמך (הצעת מחיר / חשבונית מס) במורנינג. (שדות ה-payload לאמת מול התיעוד.) */
+/** יוצר מסמך (הצעת מחיר / חשבונית מס) במורנינג. */
 export async function createDocument(
   input: MorningDocumentInput
 ): Promise<MorningDocument> {
@@ -118,6 +120,7 @@ export async function createDocument(
     type: input.type,
     lang: "he",
     currency: "ILS",
+    vatType: 0,
     client: { id: input.morningClientId },
     income: [
       {
@@ -125,6 +128,7 @@ export async function createDocument(
         quantity: 1,
         price: input.amount,
         currency: "ILS",
+        vatType: 0,
       },
     ],
   });
