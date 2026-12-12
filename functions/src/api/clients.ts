@@ -45,6 +45,25 @@ clientsRouter.post("/", async (req, res) => {
   res.status(201).json(serialize(data));
 });
 
+/** הוספת איש קשר לקיים ללקוח. */
+clientsRouter.post("/:id/contacts", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const body = { ...(req.body ?? {}), clientId: req.params.id };
+  requireFields(body, ["name"]);
+  if (body.isPrimary === undefined) body.isPrimary = false;
+  const ref = admin.firestore().collection("contacts").doc();
+  const data = { id: ref.id, ...buildNew(body, []) };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});
+
+/** עדכון איש קשר. */
+clientsRouter.patch("/:id/contacts/:contactId", async (req, res) => {
+  const ref = (await findOr404("contacts", req.params.contactId)).ref;
+  await ref.update(buildUpdate(req.body ?? {}, []));
+  res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
 clientsRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("clients", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, []));

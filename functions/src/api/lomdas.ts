@@ -4,6 +4,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { FIXED_TASK_TEMPLATE, TaskStatus } from "../types";
 import { requireRole } from "./auth";
 import {
+  ApiError,
   buildNew,
   buildUpdate,
   findOr404,
@@ -81,4 +82,19 @@ lomdasRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("lomdas", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, DATE_FIELDS));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
+/** עדכון סטטוס/שיוך של משימה אחת מתוך צ'קליסט הלומדה. */
+lomdasRouter.patch("/:id/tasks/:taskId", async (req, res) => {
+  await findOr404("lomdas", req.params.id);
+  const taskRef = admin
+    .firestore()
+    .collection("lomdas")
+    .doc(req.params.id)
+    .collection("tasks")
+    .doc(req.params.taskId);
+  const snap = await taskRef.get();
+  if (!snap.exists) throw new ApiError(404, "לא נמצא");
+  await taskRef.update(buildUpdate(req.body ?? {}, []));
+  res.json(serialize({ id: taskRef.id, ...(await taskRef.get()).data() }));
 });
