@@ -7,4 +7,5 @@ firebase-debug*.log
 hosting/dist/
 *.env
 .env*
+!hosting/.env.example
 service-account*.json
