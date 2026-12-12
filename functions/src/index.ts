@@ -11,3 +11,6 @@ admin.initializeApp();
 export const health = onRequest((_req, res) => {
   res.json({ ok: true, service: "aluma-crm", phase: 0 });
 });
+
+export { api } from "./api";
+export { dashboardSummary } from "./dashboard";

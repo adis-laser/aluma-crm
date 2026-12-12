@@ -1,0 +1,136 @@
+import * as admin from "firebase-admin";
+import { onRequest } from "firebase-functions/v2/https";
+import { AuthError, authorize } from "../api/auth";
+import { ApiError } from "../api/utils";
+
+/** אזור הזמן של העסק: גבולות החודש נקבעים לפי שעון ישראל, לא לפי UTC של השרת. */
+const BUSINESS_TZ = "Asia/Jerusalem";
+
+interface ZonedParts {
+  year: number;
+  month: number; // 0-11
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+function zonedParts(date: Date, tz: string): ZonedParts {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(date);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return {
+    year: get("year"),
+    month: get("month") - 1,
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute"),
+    second: get("second"),
+  };
+}
+
+/** תחילת חודש (חודש 0-11, חודש 12 נופל לינואר הבא) בשעון האזור, כ-Date של UTC. */
+function startOfMonthInZone(year: number, month: number, tz: string): Date {
+  const wall = Date.UTC(year, month, 1); // Date.UTC מטפל בגלישת חודשים
+  const p = zonedParts(new Date(wall), tz);
+  const zonedAsUtc = Date.UTC(p.year, p.month, p.day, p.hour, p.minute, p.second);
+  return new Date(wall - (zonedAsUtc - wall));
+}
+
+/** טווח החודש הקלנדרי הנוכחי בשעון העסק: [from, to). */
+function currentMonthRange(now: Date, tz = BUSINESS_TZ): { from: Date; to: Date } {
+  const { year, month } = zonedParts(now, tz);
+  return {
+    from: startOfMonthInZone(year, month, tz),
+    to: startOfMonthInZone(year, month + 1, tz),
+  };
+}
+
+/** חלון ליד נכנס מ-query params (from/to ISO), ברירת מחדל = החודש הנוכחי. */
+function leadsWindow(query: Record<string, unknown>): { from: Date; to: Date } {
+  const { from, to } = query;
+  if (!from || !to) return currentMonthRange(new Date());
+  const f = new Date(String(from));
+  const t = new Date(String(to));
+  if (isNaN(f.getTime()) || isNaN(t.getTime())) throw new ApiError(400, "from/to לא תקינים");
+  return { from: f, to: t };
+}
+
+async function countOf(query: admin.firestore.Query): Promise<number> {
+  return (await query.count().get()).data().count;
+}
+
+/**
+ * מדדי דשבורד:
+ * - newLeads: לידים בסטטוס "ליד חדש" שנוצרו בחלון (ברירת מחדל: החודש).
+ * - lomdasToOpenThisMonth: לומדות שתאריך היעד לפתיחה שלהן בחודש.
+ * - activeLomdas: סך הלומדות בסטטוס "פעיל".
+ * - licensesEndingThisMonth: לפי לומדה (לא לפי לקוח) - רישיון שמסתיים בחודש.
+ * - activeLomdasByClient: מפה clientId -> מספר לומדות פעילות.
+ */
+async function buildSummary(query: Record<string, unknown>) {
+  const db = admin.firestore();
+  const month = currentMonthRange(new Date());
+  const leads = leadsWindow(query);
+  const lomdas = db.collection("lomdas");
+
+  const [newLeads, lomdasToOpen, licensesEnding, activeSnap] = await Promise.all([
+    countOf(
+      db
+        .collection("leads")
+        .where("status", "==", "ליד חדש")
+        .where("createdAt", ">=", leads.from)
+        .where("createdAt", "<", leads.to)
+    ),
+    countOf(
+      lomdas
+        .where("openTargetDate", ">=", month.from)
+        .where("openTargetDate", "<", month.to)
+    ),
+    countOf(
+      lomdas
+        .where("licenseEndDate", ">=", month.from)
+        .where("licenseEndDate", "<", month.to)
+    ),
+    lomdas.where("status", "==", "פעיל").select("clientId").get(),
+  ]);
+
+  const activeByClient: Record<string, number> = {};
+  for (const doc of activeSnap.docs) {
+    const clientId = doc.get("clientId");
+    if (typeof clientId === "string") {
+      activeByClient[clientId] = (activeByClient[clientId] ?? 0) + 1;
+    }
+  }
+
+  return {
+    month: { from: month.from.toISOString(), to: month.to.toISOString() },
+    newLeads: { count: newLeads, from: leads.from.toISOString(), to: leads.to.toISOString() },
+    lomdasToOpenThisMonth: lomdasToOpen,
+    activeLomdas: activeSnap.size,
+    licensesEndingThisMonth: licensesEnding,
+    activeLomdasByClient: activeByClient,
+  };
+}
+
+export const dashboardSummary = onRequest(async (req, res) => {
+  try {
+    await authorize(req.headers.authorization, ["admin", "sales"]);
+    res.json(await buildSummary(req.query));
+  } catch (err) {
+    if (err instanceof AuthError || err instanceof ApiError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    console.error(err);
+    res.status(500).json({ error: "שגיאת שרת" });
+  }
+});

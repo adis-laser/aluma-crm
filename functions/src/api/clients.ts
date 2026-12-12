@@ -1,0 +1,52 @@
+import { Router } from "express";
+import * as admin from "firebase-admin";
+import { requireRole } from "./auth";
+import {
+  buildNew,
+  buildUpdate,
+  findOr404,
+  requireFields,
+  serialize,
+  serializeDocs,
+} from "./utils";
+
+const REQUIRED_FIELDS = ["name", "taxId"];
+
+export const clientsRouter = Router();
+clientsRouter.use(requireRole(["admin", "sales"]));
+
+clientsRouter.get("/", async (_req, res) => {
+  const snap = await admin.firestore().collection("clients").get();
+  res.json(serializeDocs(snap.docs));
+});
+
+clientsRouter.get("/:id", async (req, res) => {
+  const snap = await findOr404("clients", req.params.id);
+  res.json(serialize({ id: snap.id, ...snap.data() }));
+});
+
+/** אנשי הקשר של לקוח (אוסף contacts שטוח, מסונן לפי clientId). */
+clientsRouter.get("/:id/contacts", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("contacts")
+    .where("clientId", "==", req.params.id)
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+clientsRouter.post("/", async (req, res) => {
+  const body = req.body ?? {};
+  requireFields(body, REQUIRED_FIELDS);
+  const ref = admin.firestore().collection("clients").doc();
+  const data = { id: ref.id, ...buildNew(body, []) };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});
+
+clientsRouter.patch("/:id", async (req, res) => {
+  const ref = (await findOr404("clients", req.params.id)).ref;
+  await ref.update(buildUpdate(req.body ?? {}, []));
+  res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});

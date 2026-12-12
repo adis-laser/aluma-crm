@@ -1,0 +1,28 @@
+import cors from "cors";
+import express, { ErrorRequestHandler } from "express";
+import { onRequest } from "firebase-functions/v2/https";
+import { clientsRouter } from "./clients";
+import { leadsRouter } from "./leads";
+import { lomdasRouter } from "./lomdas";
+import { ApiError } from "./utils";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.use("/api/leads", leadsRouter);
+app.use("/api/clients", clientsRouter);
+app.use("/api/lomdas", lomdasRouter);
+
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof ApiError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: "שגיאת שרת" });
+};
+app.use(errorHandler);
+
+/** כל ה-REST של המערכת (לידים, לקוחות, לומדות ומשימות) תחת /api/*. */
+export const api = onRequest(app);
