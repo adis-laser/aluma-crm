@@ -73,5 +73,5 @@ leadsWebhookRouter.post("/", async (req, res) => {
 
   const ref = admin.firestore().collection("leads").doc();
   await ref.set({ id: ref.id, ...data });
-  res.status(201).json({ ok: true });
+  res.status(200).json({ ok: true });
 });
