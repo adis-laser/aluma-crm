@@ -601,6 +601,10 @@ button.danger:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+.auto-renew-badge {
+  margin-right: 0.4rem;
+}
+
 .badge-danger {
   background: var(--tone-pink-bg);
   color: var(--tone-pink-fg);

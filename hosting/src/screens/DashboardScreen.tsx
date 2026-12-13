@@ -166,6 +166,7 @@ function AttentionList({
   const items = useMemo(
     () =>
       lomdas
+        .filter((l) => !l.autoRenew)
         .filter((l) => RENEWAL_STATUSES.has(l.status) || (l.status === "פעיל" && daysUntil(l.licenseEndDate) <= 30))
         .sort((a, b) => daysUntil(a.licenseEndDate) - daysUntil(b.licenseEndDate))
         .slice(0, 8),

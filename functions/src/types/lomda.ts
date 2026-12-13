@@ -39,6 +39,8 @@ export interface Lomda {
   reportEmails?: string[];
   invoiceStatus?: string;
   status: LomdaStatus;
+  /** מתחדש אוטומטית (למשל חוזה רב-שנתי) - לא יוצג כ"נדרש תשומת לב" לקראת סיום רישיון. */
+  autoRenew?: boolean;
   /** הטקסט המקורי של הסטטוס במונדיי, לשימור מלא. */
   rawStatus?: string;
   createdAt: Timestamp;

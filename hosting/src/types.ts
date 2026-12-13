@@ -140,6 +140,8 @@ export interface Lomda {
   dealClosedDate?: string | null;
   lmsSystem: LmsSystem;
   status: LomdaStatus;
+  /** מתחדש אוטומטית (למשל חוזה רב-שנתי) - לא יוצג כ"נדרש תשומת לב" לקראת סיום רישיון. */
+  autoRenew?: boolean;
   createdAt?: string;
 }
 

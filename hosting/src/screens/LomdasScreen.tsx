@@ -142,7 +142,7 @@ function LomdaList({
             const windowStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
             const windowEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
             rows = rows.filter((l) => {
-              if (l.status === "לא פעיל") return false;
+              if (l.status === "לא פעיל" || l.autoRenew) return false;
               const d = l.licenseEndDate ? new Date(l.licenseEndDate) : null;
               return !!d && !isNaN(d.getTime()) && d >= windowStart && d <= windowEnd;
             });
@@ -255,6 +255,7 @@ function LomdaTable({
             <td className="hide-on-mobile">{l.lmsSystem}</td>
             <td className="hide-on-mobile">
               <LomdaStatusBadge status={l.status} />
+              {l.autoRenew && <span className="badge badge-neutral auto-renew-badge">↻ אוטומטי</span>}
             </td>
             <td className="hide-on-mobile">{formatDate(l.licenseStartDate)}</td>
             <td className="hide-on-mobile">{formatDate(l.licenseEndDate)}</td>
@@ -369,6 +370,7 @@ function LomdaForm({
     status: lomda?.status ?? "",
   });
   const [createTasks, setCreateTasks] = useState(false);
+  const [autoRenew, setAutoRenew] = useState(lomda?.autoRenew ?? false);
   const save = useSubmit();
 
   const set = (key: keyof LomdaValues) => (e: ChangeEvent<FormFieldElement>) => {
@@ -390,6 +392,7 @@ function LomdaForm({
       dealClosedDate: dateInputToIso(values.dealClosedDate),
       lmsSystem: values.lmsSystem,
       status: values.status,
+      autoRenew,
     };
     save.submit(async () => {
       const saved = lomda
@@ -467,6 +470,10 @@ function LomdaForm({
         <label>
           תאריך סגירת דיל
           <input type="date" value={values.dealClosedDate} onChange={set("dealClosedDate")} />
+        </label>
+        <label className="check wide">
+          <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
+          מתחדש אוטומטית (לא יוצג כ"דורש תשומת לב"/"נדרש לחדש" לקראת סיום רישיון)
         </label>
         {!lomda && (
           <label className="check wide">
