@@ -23,6 +23,22 @@ import {
   type FormFieldElement,
 } from "./common";
 
+const LOMDA_STATUS_BADGE: Record<string, string> = {
+  "יצירת לומדה וביצוע התאמות": "badge-neutral",
+  "בדיקת מערכות": "badge-teal",
+  "פעיל": "badge-success",
+  "לא פעיל": "badge-danger",
+  "בשירות": "badge-purple",
+  "יצירה ללא אוטומציה": "badge-warning",
+  "נדרש לחדש": "badge-danger",
+  "חידוש לומדה": "badge-warning",
+  "נשלח מייל עם הצעה לחידוש": "badge-purple",
+};
+
+function LomdaStatusBadge({ status }: { status: string }) {
+  return <span className={`badge ${LOMDA_STATUS_BADGE[status] ?? "badge-neutral"}`}>{status}</span>;
+}
+
 /** לומדות: רשימה, יצירה ומסך פרטי לומדה. הלומדה הנבחרת נשמרת ב-App כדי שאפשר לפתוח אותה מלקוח. */
 export function LomdasScreen({
   selectedId,
@@ -178,36 +194,74 @@ function LomdaList({
               {rows.length === 0 ? (
                 <p className="muted">אין לומדות מתאימות לסינון.</p>
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>לקוח</th>
-                      <th>סוג לומדה</th>
-                      <th>מערכת LMS</th>
-                      <th>סטטוס</th>
-                      <th>תחילת רישיון</th>
-                      <th>סיום רישיון</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((l) => (
-                      <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
-                        <td>{clientName(l.clientId)}</td>
-                        <td>{l.type}</td>
-                        <td>{l.lmsSystem}</td>
-                        <td>{l.status}</td>
-                        <td>{formatDate(l.licenseStartDate)}</td>
-                        <td>{formatDate(l.licenseEndDate)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                (() => {
+                  const groups: { status: string; rows: Lomda[] }[] = LOMDA_STATUSES.map((status) => ({
+                    status,
+                    rows: rows.filter((l) => l.status === status),
+                  })).filter((g) => g.rows.length > 0);
+                  const otherRows = rows.filter((l) => !(LOMDA_STATUSES as readonly string[]).includes(l.status));
+                  if (otherRows.length > 0) groups.push({ status: "אחר", rows: otherRows });
+                  return (
+                    <div className="lead-groups">
+                      {groups.map((g) => (
+                        <details key={g.status} className="lead-group" open>
+                          <summary>
+                            <span className="lead-group-title">
+                              <LomdaStatusBadge status={g.status} />
+                              <span className="lead-group-count">{g.rows.length}</span>
+                            </span>
+                          </summary>
+                          <LomdaTable rows={g.rows} clientName={clientName} onOpen={onOpen} />
+                        </details>
+                      ))}
+                    </div>
+                  );
+                })()
               )}
             </>
           );
         }}
       </Status>
     </section>
+  );
+}
+
+function LomdaTable({
+  rows,
+  clientName,
+  onOpen,
+}: {
+  rows: Lomda[];
+  clientName: (id: string) => string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>לקוח</th>
+          <th>סוג לומדה</th>
+          <th>מערכת LMS</th>
+          <th>סטטוס</th>
+          <th>תחילת רישיון</th>
+          <th>סיום רישיון</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((l) => (
+          <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
+            <td>{clientName(l.clientId)}</td>
+            <td>{l.type}</td>
+            <td>{l.lmsSystem}</td>
+            <td>
+              <LomdaStatusBadge status={l.status} />
+            </td>
+            <td>{formatDate(l.licenseStartDate)}</td>
+            <td>{formatDate(l.licenseEndDate)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

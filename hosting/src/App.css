@@ -570,6 +570,11 @@ button.danger:hover:not(:disabled) {
   color: var(--tone-purple-fg);
 }
 
+.badge-teal {
+  background: var(--tone-teal-bg);
+  color: var(--tone-teal-fg);
+}
+
 .attention-list {
   list-style: none;
   margin: 0;
