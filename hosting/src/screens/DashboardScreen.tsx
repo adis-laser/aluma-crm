@@ -154,7 +154,15 @@ function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
 }
 
 /** לומדות הדורשות תשומת לב: סטטוסי חידוש, או רישיון פעיל שמסתיים/פג בקרוב. */
-function AttentionList({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id: string) => string }) {
+function AttentionList({
+  lomdas,
+  clientName,
+  onOpenLomda,
+}: {
+  lomdas: Lomda[];
+  clientName: (id: string) => string;
+  onOpenLomda?: (lomdaId: string) => void;
+}) {
   const items = useMemo(
     () =>
       lomdas
@@ -177,7 +185,11 @@ function AttentionList({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (i
             const badgeText =
               days < 0 ? `פג לפני ${-days} ימים` : days === 0 ? "מסתיים היום" : `${days} ימים לסיום`;
             return (
-              <li key={l.id} className="attention-item">
+              <li
+                key={l.id}
+                className={"attention-item" + (onOpenLomda ? " row-link" : "")}
+                onClick={onOpenLomda ? () => onOpenLomda(l.id) : undefined}
+              >
                 <span className="attention-main">
                   <strong>{clientName(l.clientId)}</strong> · {l.type}
                 </span>
@@ -343,9 +355,11 @@ function Metric({ label, value, tone }: { label: string; value: number | undefin
 export function DashboardScreen({
   onOpenLead,
   onQuickAdd,
+  onOpenLomda,
 }: {
   onOpenLead?: (lead: Lead) => void;
   onQuickAdd?: (kind: "lead" | "client") => void;
+  onOpenLomda?: (lomdaId: string) => void;
 } = {}) {
   const summary = useApi<DashboardSummary>("/dashboard");
   const leads = useApi<Lead[]>("/leads");
@@ -382,7 +396,7 @@ export function DashboardScreen({
       <Status state={lomdas}>
         {(rows) => (
           <div className="dashboard-grid">
-            <AttentionList lomdas={rows} clientName={clientName} />
+            <AttentionList lomdas={rows} clientName={clientName} onOpenLomda={onOpenLomda} />
             <OpenTasksCard lomdas={rows} clientName={clientName} />
           </div>
         )}

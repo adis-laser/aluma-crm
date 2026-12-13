@@ -589,6 +589,14 @@ button.danger:hover:not(:disabled) {
   background: var(--bg);
 }
 
+.attention-item.row-link {
+  cursor: pointer;
+}
+
+.attention-item.row-link:hover {
+  background: #eef1f6;
+}
+
 .attention-main {
   min-width: 0;
   overflow: hidden;

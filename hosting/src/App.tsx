@@ -274,7 +274,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
           <IconMenu />
         </button>
         {view === "dashboard" && (
-          <DashboardScreen onOpenLead={openLeadFromDashboard} onQuickAdd={quickAddFromDashboard} />
+          <DashboardScreen
+            onOpenLead={openLeadFromDashboard}
+            onQuickAdd={quickAddFromDashboard}
+            onOpenLomda={openLomda}
+          />
         )}
         {view === "leads" && (
           <LeadsScreen
