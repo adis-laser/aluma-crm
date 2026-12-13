@@ -236,28 +236,28 @@ function LomdaTable({
   onOpen: (id: string) => void;
 }) {
   return (
-    <table>
+    <table className="lomdas-table">
       <thead>
         <tr>
           <th>לקוח</th>
-          <th>סוג לומדה</th>
-          <th>מערכת LMS</th>
-          <th>סטטוס</th>
-          <th>תחילת רישיון</th>
-          <th>סיום רישיון</th>
+          <th className="hide-on-mobile">סוג לומדה</th>
+          <th className="hide-on-mobile">מערכת LMS</th>
+          <th className="hide-on-mobile">סטטוס</th>
+          <th className="hide-on-mobile">תחילת רישיון</th>
+          <th className="hide-on-mobile">סיום רישיון</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((l) => (
           <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
-            <td>{clientName(l.clientId)}</td>
-            <td>{l.type}</td>
-            <td>{l.lmsSystem}</td>
-            <td>
+            <td className="lomda-name-cell">{clientName(l.clientId)}</td>
+            <td className="hide-on-mobile">{l.type}</td>
+            <td className="hide-on-mobile">{l.lmsSystem}</td>
+            <td className="hide-on-mobile">
               <LomdaStatusBadge status={l.status} />
             </td>
-            <td>{formatDate(l.licenseStartDate)}</td>
-            <td>{formatDate(l.licenseEndDate)}</td>
+            <td className="hide-on-mobile">{formatDate(l.licenseStartDate)}</td>
+            <td className="hide-on-mobile">{formatDate(l.licenseEndDate)}</td>
           </tr>
         ))}
       </tbody>
