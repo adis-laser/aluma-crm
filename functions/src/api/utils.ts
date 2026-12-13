@@ -75,3 +75,14 @@ export function serialize(value: unknown): unknown {
 export function serializeDocs(snaps: admin.firestore.QueryDocumentSnapshot[]): unknown[] {
   return snaps.map((s) => serialize({ id: s.id, ...s.data() }));
 }
+
+/**
+ * כמו serializeDocs, אבל עבור collectionGroup("tasks") על lomdas/{lomdaId}/tasks/{taskId}:
+ * תמיד מחזיר lomdaId מתוך נתיב המסמך בפיירסטור (מקור האמת), ולא מתוך שדה lomdaId
+ * שאולי חסר במסמך עצמו - משימות שהגיעו מהמיגרציה המקורית ממונדיי נכתבו בלי השדה הזה.
+ */
+export function serializeTaskDocs(snaps: admin.firestore.QueryDocumentSnapshot[]): unknown[] {
+  return snaps.map((s) =>
+    serialize({ id: s.id, ...s.data(), lomdaId: s.ref.parent.parent!.id })
+  );
+}

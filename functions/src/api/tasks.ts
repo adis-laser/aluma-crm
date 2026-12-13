@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
 import { requireRole } from "./auth";
-import { serializeDocs } from "./utils";
+import { serializeTaskDocs } from "./utils";
 
 /** ניהול משימות מרוכז: כל משימות הלומדות (collectionGroup על פני lomdas/*\/tasks). */
 export const tasksRouter = Router();
@@ -14,7 +14,7 @@ tasksRouter.get("/", async (req, res) => {
     query = query.where("status", "==", req.query.status);
   }
   const snap = await query.orderBy("createdAt", "asc").get();
-  let rows = serializeDocs(snap.docs) as Array<Record<string, unknown>>;
+  let rows = serializeTaskDocs(snap.docs) as Array<Record<string, unknown>>;
   if (typeof req.query.type === "string") {
     rows = rows.filter((r) => r.type === req.query.type);
   }

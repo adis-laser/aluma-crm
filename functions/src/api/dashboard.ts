@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
 import { requireRole } from "./auth";
-import { ApiError, serializeDocs } from "./utils";
+import { ApiError, serializeTaskDocs } from "./utils";
 
 /** אזור הזמן של העסק: גבולות החודש נקבעים לפי שעון ישראל, לא לפי UTC של השרת. */
 const BUSINESS_TZ = "Asia/Jerusalem";
@@ -138,5 +138,5 @@ dashboardRouter.get("/open-tasks", async (req, res) => {
     .orderBy("createdAt", "asc")
     .limit(limit)
     .get();
-  res.json(serializeDocs(snap.docs));
+  res.json(serializeTaskDocs(snap.docs));
 });
