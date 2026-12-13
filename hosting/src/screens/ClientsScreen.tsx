@@ -272,6 +272,8 @@ function ClientDetail({
 
       <ClientForm client={client} onSaved={setClient} />
 
+      <SendEmailCard client={client} onSent={() => updates.reload()} />
+
       <section className="card">
         <h2>לומדות הלקוח</h2>
         <button type="button" className="btn-cta-green" onClick={() => onCreateLomda(client.id)}>
@@ -362,6 +364,64 @@ function ClientDetail({
         <Status state={updates}>{(rows) => <ClientUpdateLog rows={rows} />}</Status>
       </section>
     </>
+  );
+}
+
+type SendEmailValues = { subject: string; text: string };
+
+/** שליחת מייל ללקוח מתוך האפליקציה, עם תיעוד אוטומטי ביומן העדכונים. */
+function SendEmailCard({ client, onSent }: { client: Client; onSent: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState<SendEmailValues>({ subject: "", text: "" });
+  const save = useSubmit();
+
+  const set = (key: keyof SendEmailValues) => (e: ChangeEvent<FormFieldElement>) => {
+    const value = e.target.value;
+    setValues((v) => ({ ...v, [key]: value }));
+  };
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    save.submit(async () => {
+      await sendJson(`/clients/${client.id}/send-email`, "POST", {
+        subject: values.subject.trim(),
+        text: values.text.trim(),
+      });
+      setValues({ subject: "", text: "" });
+      setOpen(false);
+      onSent();
+    });
+  }
+
+  if (!client.contactEmail) {
+    return (
+      <section className="card">
+        <h2>שליחת מייל</h2>
+        <p className="muted">אין כתובת מייל ליצירת קשר ללקוח. ניתן להוסיף אותה למעלה בטופס הלקוח.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card">
+      <h2>שליחת מייל</h2>
+      <button type="button" className="email-link" onClick={() => setOpen((v) => !v)}>
+        ✉ {client.contactEmail}
+      </button>
+      {open && (
+        <form className="form-grid subform" onSubmit={onSubmit}>
+          <label className="wide">
+            נושא *
+            <input value={values.subject} onChange={set("subject")} required />
+          </label>
+          <label className="wide">
+            תוכן *
+            <textarea value={values.text} onChange={set("text")} required rows={5} />
+          </label>
+          <FormFooter busy={save.busy} error={save.error} saved={save.saved} submitLabel="שליחה" busyLabel="שולח..." onCancel={() => setOpen(false)} />
+        </form>
+      )}
+    </section>
   );
 }
 

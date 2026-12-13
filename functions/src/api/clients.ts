@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
+import { sendEmail } from "../integrations/email/client";
 import { ensureMorningClient } from "../integrations/morning/sync";
 import type { Client } from "../types/client";
 import { requireRole } from "./auth";
@@ -120,6 +121,43 @@ clientsRouter.get("/:id/updates", async (req, res) => {
     .orderBy("date", "desc")
     .get();
   res.json(serializeDocs(snap.docs));
+});
+
+/**
+ * שליחת מייל ללקוח (לכתובת contactEmail) ותיעוד אוטומטי ביומן העדכונים.
+ * דורש GMAIL_SENDER_EMAIL / GMAIL_APP_PASSWORD מוגדרים בסביבת ה-functions.
+ */
+clientsRouter.post("/:id/send-email", async (req, res) => {
+  const snap = await findOr404("clients", req.params.id);
+  const client = { id: snap.id, ...snap.data() } as Client;
+  if (!client.contactEmail) {
+    throw new ApiError(400, "אין כתובת מייל ליצירת קשר ללקוח.");
+  }
+  const body = req.body ?? {};
+  requireFields(body, ["subject", "text"]);
+  const subject = String(body.subject).trim();
+  const text = String(body.text).trim();
+  if (!subject || !text) {
+    throw new ApiError(400, "נושא ותוכן המייל נדרשים.");
+  }
+
+  await sendEmail({ to: client.contactEmail, subject, text });
+
+  const ref = admin.firestore().collection("clients").doc(req.params.id).collection("updates").doc();
+  const updateBody = {
+    text: `נשלח מייל ל-${client.contactEmail}\nנושא: ${subject}\n\n${text}`,
+    date: new Date().toISOString(),
+  };
+  const data = {
+    ...buildNew(updateBody, UPDATE_DATE_FIELDS),
+    id: ref.id,
+    clientId: req.params.id,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
+  };
+  await ref.set(data);
+
+  res.status(201).json(serialize(data));
 });
 
 clientsRouter.post("/:id/updates", async (req, res) => {

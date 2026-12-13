@@ -176,6 +176,23 @@ button.danger:hover:not(:disabled) {
   background: #0c6530;
 }
 
+.email-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 1rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.email-link:hover {
+  opacity: 0.8;
+}
+
 .error {
   color: #b42318;
   margin: 0;
