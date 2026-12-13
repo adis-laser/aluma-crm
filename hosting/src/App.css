@@ -411,6 +411,16 @@ button.danger:hover:not(:disabled) {
     font-weight: 600;
     padding: 0.85rem 0.65rem;
   }
+
+  .tasks-table .hide-on-mobile {
+    display: none;
+  }
+
+  .tasks-table .task-name-cell {
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 0.85rem 0.65rem;
+  }
 }
 
 /* ---------- כרטיסי מדדים (KPI) ---------- */

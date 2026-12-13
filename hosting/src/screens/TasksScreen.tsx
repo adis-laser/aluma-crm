@@ -96,17 +96,21 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                         );
                       });
                     }
+                    rows = [...rows].sort(
+                      (a, b) =>
+                        new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime()
+                    );
                     return rows.length === 0 ? (
                       <p className="muted">אין משימות מתאימות לסינון.</p>
                     ) : (
-                      <table>
+                      <table className="tasks-table">
                         <thead>
                           <tr>
                             <th>לקוח</th>
-                            <th>לומדה</th>
-                            <th>משימה</th>
-                            <th>סטטוס</th>
-                            <th>נוצרה בתאריך</th>
+                            <th className="hide-on-mobile">לומדה</th>
+                            <th className="hide-on-mobile">משימה</th>
+                            <th className="hide-on-mobile">סטטוס</th>
+                            <th className="hide-on-mobile">נוצרה בתאריך</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -114,10 +118,10 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                             const lomda = lomdaById.get(t.lomdaId);
                             return (
                               <tr key={t.id} className="row-link" onClick={() => onOpenLomda(t.lomdaId)}>
-                                <td>{lomda ? clientName(lomda.clientId) : "—"}</td>
-                                <td>{lomda?.type ?? "—"}</td>
-                                <td>{t.type}</td>
-                                <td onClick={(e) => e.stopPropagation()}>
+                                <td className="task-name-cell">{lomda ? clientName(lomda.clientId) : "—"}</td>
+                                <td className="hide-on-mobile">{lomda?.type ?? "—"}</td>
+                                <td className="hide-on-mobile">{t.type}</td>
+                                <td className="hide-on-mobile" onClick={(e) => e.stopPropagation()}>
                                   <select
                                     className={"task-item-select tone-" + TASK_TONES[t.status]}
                                     value={t.status}
@@ -130,7 +134,7 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                                     ))}
                                   </select>
                                 </td>
-                                <td>{formatDate(t.createdAt)}</td>
+                                <td className="hide-on-mobile">{formatDate(t.createdAt)}</td>
                               </tr>
                             );
                           })}
