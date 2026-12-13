@@ -19,6 +19,9 @@ import { UsersScreen } from "./screens/UsersScreen";
 
 type View = "dashboard" | "leads" | "clients" | "lomdas" | "tasks" | "resources" | "users";
 
+const INACTIVITY_LOGOUT_MS = 30 * 60 * 1000;
+const ACTIVITY_EVENTS = ["mousedown", "mousemove", "keydown", "touchstart", "scroll"] as const;
+
 function IconDashboard() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -359,6 +362,22 @@ export default function App() {
       });
     return () => {
       cancelled = true;
+    };
+  }, [user]);
+
+  /** logout אוטומטי אחרי 30 דקות ללא פעילות (עכבר/מקלדת/מגע/גלילה). */
+  useEffect(() => {
+    if (!user) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function resetTimer() {
+      clearTimeout(timer);
+      timer = setTimeout(() => signOut(auth), INACTIVITY_LOGOUT_MS);
+    }
+    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, resetTimer));
+    resetTimer();
+    return () => {
+      clearTimeout(timer);
+      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, resetTimer));
     };
   }, [user]);
 
