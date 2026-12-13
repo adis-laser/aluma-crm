@@ -113,6 +113,17 @@ function IconMenu() {
   );
 }
 
+function IconRefresh() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M21 12a9 9 0 0 1-15.4 6.4L3 16" />
+      <path d="M3 12a9 9 0 0 1 15.4-6.4L21 8" />
+      <path d="M21 3v5h-5" />
+      <path d="M3 21v-5h5" />
+    </svg>
+  );
+}
+
 const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
   { view: "dashboard", label: "דשבורד", icon: IconDashboard },
   { view: "leads", label: "לידים", icon: IconLeads },
@@ -270,9 +281,20 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
       </aside>
 
       <main className="main">
-        <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
-          <IconMenu />
-        </button>
+        <div className="topbar">
+          <button
+            type="button"
+            className="refresh-toggle secondary"
+            onClick={() => window.location.reload()}
+            aria-label="רענון"
+            title="רענון"
+          >
+            <IconRefresh />
+          </button>
+          <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
+            <IconMenu />
+          </button>
+        </div>
         {view === "dashboard" && (
           <DashboardScreen
             onOpenLead={openLeadFromDashboard}

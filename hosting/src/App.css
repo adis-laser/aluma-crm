@@ -311,7 +311,22 @@ button.danger:hover:not(:disabled) {
   gap: 1.25rem;
 }
 
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .menu-toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.refresh-toggle {
   display: none;
   width: 42px;
   height: 42px;
@@ -326,6 +341,10 @@ button.danger:hover:not(:disabled) {
 
 @media (max-width: 860px) {
   .menu-toggle {
+    display: flex;
+  }
+
+  .refresh-toggle {
     display: flex;
   }
 
