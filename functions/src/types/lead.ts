@@ -53,3 +53,16 @@ export interface LeadNote {
   authorEmail?: string;
   createdAt: Timestamp;
 }
+
+/** קובץ שהועלה לליד (למשל הצעת מחיר), נשמר ב-Firebase Storage ומתועד כאן. */
+export interface LeadFile {
+  id: string;
+  leadId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt: Timestamp;
+}

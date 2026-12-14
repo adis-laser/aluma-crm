@@ -1,10 +1,14 @@
 rules_version = '2';
 
-// העלאה/הורדה/מחיקה של קבצי לומדה/לקוח (למשל הצעת מחיר) - רק למשתמשים מחוברים
+// העלאה/הורדה/מחיקה של קבצי ליד/לומדה/לקוח (למשל הצעת מחיר) - רק למשתמשים מחוברים
 // עם role של admin/sales, כמו שאר ה-API. הבייטים מועלים ישירות מהדפדפן,
-// והמטא-דאטה נרשם ב-Firestore דרך ה-API (functions/src/api/lomdas.ts, clients.ts).
+// והמטא-דאטה נרשם ב-Firestore דרך ה-API (functions/src/api/leads.ts, lomdas.ts, clients.ts).
 service firebase.storage {
   match /b/{bucket}/o {
+    match /leads/{leadId}/files/{fileName} {
+      allow read, write: if request.auth != null
+        && (request.auth.token.role == "admin" || request.auth.token.role == "sales");
+    }
     match /lomdas/{lomdaId}/files/{fileName} {
       allow read, write: if request.auth != null
         && (request.auth.token.role == "admin" || request.auth.token.role == "sales");

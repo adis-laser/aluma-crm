@@ -129,6 +129,18 @@ export interface LeadNote {
   createdAt: string;
 }
 
+export interface LeadFile {
+  id: string;
+  leadId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt?: string;
+}
+
 export interface Contact {
   id: string;
   clientId: string;
