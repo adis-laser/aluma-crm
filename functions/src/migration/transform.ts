@@ -148,6 +148,7 @@ export function transformLomda(
 
   const startDate = toTimestamp(colText(item, LOMDA_COLUMNS.startDate)) ?? now;
   const endDate = toTimestamp(colText(item, LOMDA_COLUMNS.endDate)) ?? now;
+  const remindersDisabledText = colText(item, LOMDA_COLUMNS.remindersDisabled);
 
   return {
     type: rawType,
@@ -166,6 +167,16 @@ export function transformLomda(
     invoiceStatus: colText(item, LOMDA_COLUMNS.invoiceStatus) ?? undefined,
     status: LOMDA_STATUS_MAP[rawStatus] ?? "יצירת לומדה וביצוע התאמות",
     rawStatus,
+    assignedTo: colText(item, LOMDA_COLUMNS.owner) ?? undefined,
+    landingPageUrl: colText(item, LOMDA_COLUMNS.landingPageLink) ?? undefined,
+    signatureFormUrl: colText(item, LOMDA_COLUMNS.signatureFormLink) ?? undefined,
+    googleSheetsUrl: colText(item, LOMDA_COLUMNS.googleSheetsLink) ?? undefined,
+    paymentRequired: colText(item, LOMDA_COLUMNS.paymentRequired) ?? undefined,
+    remindersDisabled: remindersDisabledText ? remindersDisabledText === "כן" : undefined,
+    notes: colText(item, LOMDA_COLUMNS.notes) ?? undefined,
+    renewalMessageStatus: colText(item, LOMDA_COLUMNS.renewalMessageStatus) ?? undefined,
+    formFieldsList: colText(item, LOMDA_COLUMNS.formFieldsList) ?? undefined,
+    letterText: colText(item, LOMDA_COLUMNS.letterText) ?? undefined,
     createdAt: now,
     updatedAt: now,
     mondayItemId: item.id,

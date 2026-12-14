@@ -43,6 +43,26 @@ export interface Lomda {
   autoRenew?: boolean;
   /** הטקסט המקורי של הסטטוס במונדיי, לשימור מלא. */
   rawStatus?: string;
+  /** מי אחראי על הלומדה (מונדיי: "אחראי"). */
+  assignedTo?: string;
+  /** לינק לדף הנחיתה של הלומדה עבור העובדים. */
+  landingPageUrl?: string;
+  /** לינק לטופס החתימה/הצהרת ההשתתפות. */
+  signatureFormUrl?: string;
+  /** לינק לגיליון גוגל שייטס המשויך ללומדה. */
+  googleSheetsUrl?: string;
+  /** נדרש תשלום (מונדיי: "נדרש תשלום") - לא/כן/נדרש/לא שולם/הסכם שירות מונה בטיחות לייזר. */
+  paymentRequired?: string;
+  /** ביטול שליחת תזכורות חידוש אוטומטיות (מונדיי: "ביטול שליחת תזכורות"). */
+  remindersDisabled?: boolean;
+  /** הערות חופשיות על הלומדה. */
+  notes?: string;
+  /** סטטוס שליחת הודעת חידוש (מונדיי: "שליחת הודעות חידוש") - שלח הודעה/נשלח בהצלחה. */
+  renewalMessageStatus?: string;
+  /** רשימת השדות שיהיו בטופס ההרשמה/החתימה של הלומדה (למשל שם, ת"ז, מייל, ענף). */
+  formFieldsList?: string;
+  /** מלל האיגרת/המכתב הנלווה ללומדה. */
+  letterText?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   mondayItemId?: string;

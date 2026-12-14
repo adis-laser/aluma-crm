@@ -79,6 +79,10 @@ export const LOMDA_COLUMNS = {
   storageEnglish: "text_mkzxcn5m",
   storageRussian: "text_mkzxg",
   tasksRelation: "board_relation_mm6keejz",
+  landingPageLink: "link_mky1826x",
+  googleSheetsLink: "link_mky12xa",
+  formFieldsList: "long_text_mkyv2sw1",
+  letterText: "long_text_mkyvsq1c",
 } as const;
 
 /** עמודות לוח "משימות לומדות" (התבנית הקבועה: 5 שלבים לכל פתיחת לומדה). */

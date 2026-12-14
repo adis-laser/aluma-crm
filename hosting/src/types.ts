@@ -35,6 +35,16 @@ export const LOMDA_STATUSES = [
   "נשלח מייל עם הצעה לחידוש",
 ] as const;
 
+export const PAYMENT_REQUIRED_OPTIONS = [
+  "לא",
+  "כן",
+  "נדרש",
+  "לא שולם",
+  "הסכם שירות מונה בטיחות לייזר",
+] as const;
+
+export const RENEWAL_MESSAGE_STATUSES = ["שלח הודעה", "נשלח בהצלחה"] as const;
+
 export const TASK_STATUSES = [
   "בעבודה/דורש התייחסות",
   "בוצע",
@@ -166,6 +176,16 @@ export interface Lomda {
   status: LomdaStatus;
   /** מתחדש אוטומטית (למשל חוזה רב-שנתי) - לא יוצג כ"נדרש תשומת לב" לקראת סיום רישיון. */
   autoRenew?: boolean;
+  assignedTo?: string | null;
+  landingPageUrl?: string | null;
+  signatureFormUrl?: string | null;
+  googleSheetsUrl?: string | null;
+  paymentRequired?: string | null;
+  remindersDisabled?: boolean;
+  notes?: string | null;
+  renewalMessageStatus?: string | null;
+  formFieldsList?: string | null;
+  letterText?: string | null;
   createdAt?: string;
 }
 

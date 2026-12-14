@@ -9,6 +9,8 @@ import { storage } from "../firebase";
 import {
   LMS_SYSTEMS,
   LOMDA_STATUSES,
+  PAYMENT_REQUIRED_OPTIONS,
+  RENEWAL_MESSAGE_STATUSES,
   TASK_STATUSES,
   type Client,
   type Lomda,
@@ -440,6 +442,15 @@ type LomdaValues = {
   dealClosedDate: string;
   lmsSystem: string;
   status: string;
+  assignedTo: string;
+  landingPageUrl: string;
+  signatureFormUrl: string;
+  googleSheetsUrl: string;
+  paymentRequired: string;
+  renewalMessageStatus: string;
+  notes: string;
+  formFieldsList: string;
+  letterText: string;
 };
 
 /** טופס לומדה: יצירה (ללא lomda) או עדכון. */
@@ -468,9 +479,19 @@ function LomdaForm({
     dealClosedDate: isoToDateInput(lomda?.dealClosedDate),
     lmsSystem: lomda?.lmsSystem ?? "",
     status: lomda?.status ?? "",
+    assignedTo: lomda?.assignedTo ?? "",
+    landingPageUrl: lomda?.landingPageUrl ?? "",
+    signatureFormUrl: lomda?.signatureFormUrl ?? "",
+    googleSheetsUrl: lomda?.googleSheetsUrl ?? "",
+    paymentRequired: lomda?.paymentRequired ?? "",
+    renewalMessageStatus: lomda?.renewalMessageStatus ?? "",
+    notes: lomda?.notes ?? "",
+    formFieldsList: lomda?.formFieldsList ?? "",
+    letterText: lomda?.letterText ?? "",
   });
   const [createTasks, setCreateTasks] = useState(false);
   const [autoRenew, setAutoRenew] = useState(lomda?.autoRenew ?? false);
+  const [remindersDisabled, setRemindersDisabled] = useState(lomda?.remindersDisabled ?? false);
   const save = useSubmit();
 
   const set = (key: keyof LomdaValues) => (e: ChangeEvent<FormFieldElement>) => {
@@ -493,6 +514,16 @@ function LomdaForm({
       lmsSystem: values.lmsSystem,
       status: values.status,
       autoRenew,
+      assignedTo: emptyToNull(values.assignedTo),
+      landingPageUrl: emptyToNull(values.landingPageUrl),
+      signatureFormUrl: emptyToNull(values.signatureFormUrl),
+      googleSheetsUrl: emptyToNull(values.googleSheetsUrl),
+      paymentRequired: emptyToNull(values.paymentRequired),
+      remindersDisabled,
+      notes: emptyToNull(values.notes),
+      renewalMessageStatus: emptyToNull(values.renewalMessageStatus),
+      formFieldsList: emptyToNull(values.formFieldsList),
+      letterText: emptyToNull(values.letterText),
     };
     save.submit(async () => {
       const saved = lomda
@@ -571,9 +602,67 @@ function LomdaForm({
           תאריך סגירת דיל
           <input type="date" value={values.dealClosedDate} onChange={set("dealClosedDate")} />
         </label>
+        <label>
+          אחראי
+          <input value={values.assignedTo} onChange={set("assignedTo")} />
+        </label>
+        <label>
+          לינק דף נחיתה
+          <input dir="ltr" value={values.landingPageUrl} onChange={set("landingPageUrl")} />
+        </label>
+        <label>
+          לינק טופס חתימה
+          <input dir="ltr" value={values.signatureFormUrl} onChange={set("signatureFormUrl")} />
+        </label>
+        <label>
+          לינק גוגל שייטס
+          <input dir="ltr" value={values.googleSheetsUrl} onChange={set("googleSheetsUrl")} />
+        </label>
+        <label>
+          נדרש תשלום
+          <select value={values.paymentRequired} onChange={set("paymentRequired")}>
+            <option value="">בחירה...</option>
+            {PAYMENT_REQUIRED_OPTIONS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          שליחת הודעות חידוש
+          <select value={values.renewalMessageStatus} onChange={set("renewalMessageStatus")}>
+            <option value="">בחירה...</option>
+            {RENEWAL_MESSAGE_STATUSES.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="wide">
+          רשימת שדות שיהיו בטופס
+          <textarea value={values.formFieldsList} onChange={set("formFieldsList")} rows={3} />
+        </label>
+        <label className="wide">
+          מלל לאיגרת
+          <textarea value={values.letterText} onChange={set("letterText")} rows={3} />
+        </label>
+        <label className="wide">
+          הערות
+          <textarea value={values.notes} onChange={set("notes")} rows={3} />
+        </label>
         <label className="check wide">
           <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
           מתחדש אוטומטית (לא יוצג כ"דורש תשומת לב"/"נדרש לחדש" לקראת סיום רישיון)
+        </label>
+        <label className="check wide">
+          <input
+            type="checkbox"
+            checked={remindersDisabled}
+            onChange={(e) => setRemindersDisabled(e.target.checked)}
+          />
+          ביטול שליחת תזכורות חידוש
         </label>
         {!lomda && (
           <label className="check wide">
