@@ -177,7 +177,8 @@ function SignIn() {
   return (
     <div className="center">
       <form className="card login" onSubmit={onSubmit}>
-        <h1>Aluma CRM</h1>
+        <img src="/branding/aluma-logo.png" alt="אלומה הדרכות" className="login-logo" />
+        <h1>מערכת ניהול לקוחות</h1>
         <label>
           אימייל
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
