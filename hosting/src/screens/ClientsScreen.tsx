@@ -1,7 +1,10 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { apiFetch } from "../api";
+import { storage } from "../firebase";
 import type {
   Client,
+  ClientFile,
   ClientStatus,
   ClientSubscriptionStatus,
   ClientUpdate,
@@ -13,6 +16,7 @@ import {
   Status,
   emptyToNull,
   formatDate,
+  formatFileSize,
   sendJson,
   useApi,
   useSubmit,
@@ -309,6 +313,8 @@ function ClientDetail({
         </Status>
       </section>
 
+      <ClientFiles clientId={client.id} />
+
       <section className="card">
         <div className="section-head">
           <h2>אנשי קשר</h2>
@@ -421,6 +427,92 @@ function SendEmailCard({ client, onSent }: { client: Client; onSent: () => void 
           <FormFooter busy={save.busy} error={save.error} saved={save.saved} submitLabel="שליחה" busyLabel="שולח..." onCancel={() => setOpen(false)} />
         </form>
       )}
+    </section>
+  );
+}
+
+/** קבצי הלקוח (למשל הצעת מחיר), מועלים ישירות ל-Firebase Storage ומתועדים ב-API. */
+function ClientFiles({ clientId }: { clientId: string }) {
+  const files = useApi<ClientFile[]>(`/clients/${clientId}/files`);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const path = `clients/${clientId}/files/${crypto.randomUUID()}-${file.name}`;
+      await uploadBytes(storageRef(storage, path), file, { contentType: file.type || undefined });
+      await sendJson<ClientFile>(`/clients/${clientId}/files`, "POST", {
+        name: file.name,
+        storagePath: path,
+        contentType: file.type,
+        size: file.size,
+      });
+      files.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function onDownload(f: ClientFile) {
+    setError(null);
+    try {
+      const url = await getDownloadURL(storageRef(storage, f.storagePath));
+      window.open(url, "_blank");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function onDelete(f: ClientFile) {
+    if (!window.confirm(`למחוק את הקובץ "${f.name}"?`)) return;
+    setError(null);
+    try {
+      await apiFetch(`/clients/${clientId}/files/${f.id}`, { method: "DELETE" });
+      files.mutate((rows) => rows.filter((r) => r.id !== f.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>קבצים</h2>
+      <label className="secondary file-upload-btn">
+        {uploading ? "מעלה..." : "העלאת קובץ (למשל הצעת מחיר)"}
+        <input type="file" onChange={onUpload} disabled={uploading} hidden />
+      </label>
+      {error && <p className="error" role="alert">שגיאה: {error}</p>}
+      <Status state={files}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין קבצים ללקוח זה.</p>
+          ) : (
+            <ul className="file-list">
+              {rows.map((f) => (
+                <li key={f.id} className="file-item">
+                  <button type="button" className="file-link" onClick={() => onDownload(f)}>
+                    📄 {f.name}
+                  </button>
+                  <span className="muted file-meta">
+                    {formatFileSize(f.size)} · {formatDate(f.createdAt)}
+                    {f.authorName ? ` · ${f.authorName}` : ""}
+                  </span>
+                  <button type="button" className="danger file-delete" onClick={() => onDelete(f)}>
+                    מחיקה
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Status>
     </section>
   );
 }

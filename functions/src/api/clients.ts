@@ -97,16 +97,88 @@ clientsRouter.delete("/:id", async (req, res) => {
     throw new ApiError(400, "לא ניתן למחוק לקוח שיש לו לומדות. יש למחוק או להעביר את הלומדות קודם.");
   }
 
-  const [contactsSnap, updatesSnap] = await Promise.all([
+  const [contactsSnap, updatesSnap, filesSnap] = await Promise.all([
     db.collection("contacts").where("clientId", "==", req.params.id).get(),
     ref.collection("updates").get(),
+    ref.collection("files").get(),
   ]);
   const batch = db.batch();
   contactsSnap.docs.forEach((d) => batch.delete(d.ref));
   updatesSnap.docs.forEach((d) => batch.delete(d.ref));
+  filesSnap.docs.forEach((d) => batch.delete(d.ref));
   batch.delete(ref);
   await batch.commit();
 
+  await Promise.all(
+    filesSnap.docs.map((d) => {
+      const storagePath = d.data()?.storagePath as string | undefined;
+      if (!storagePath) return Promise.resolve();
+      return admin
+        .storage()
+        .bucket()
+        .file(storagePath)
+        .delete({ ignoreNotFound: true })
+        .catch((err) => console.error("מחיקת קובץ מ-Storage נכשלה", storagePath, err));
+    })
+  );
+
+  res.json({ ok: true });
+});
+
+/** קבצי הלקוח (למשל הצעת מחיר) - הבייטים כבר הועלו ל-Storage מהדפדפן, כאן רק נרשם המטא-דאטה. */
+clientsRouter.get("/:id/files", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("clients")
+    .doc(req.params.id)
+    .collection("files")
+    .orderBy("createdAt", "desc")
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+/** רישום קובץ שהועלה ל-Storage תחת clients/{id}/files/... */
+clientsRouter.post("/:id/files", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const body = req.body ?? {};
+  requireFields(body, ["name", "storagePath"]);
+  if (typeof body.storagePath !== "string" || !body.storagePath.startsWith(`clients/${req.params.id}/files/`)) {
+    throw new ApiError(400, "storagePath לא תואם ללקוח.");
+  }
+  const ref = admin.firestore().collection("clients").doc(req.params.id).collection("files").doc();
+  const data = {
+    ...buildNew(body, []),
+    id: ref.id,
+    clientId: req.params.id,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
+  };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});
+
+/** מחיקת קובץ לקוח (גם מהתיעוד וגם מ-Storage). */
+clientsRouter.delete("/:id/files/:fileId", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const fileRef = admin
+    .firestore()
+    .collection("clients")
+    .doc(req.params.id)
+    .collection("files")
+    .doc(req.params.fileId);
+  const snap = await fileRef.get();
+  if (!snap.exists) throw new ApiError(404, "לא נמצא");
+  const storagePath = snap.data()?.storagePath as string | undefined;
+  await fileRef.delete();
+  if (storagePath) {
+    await admin
+      .storage()
+      .bucket()
+      .file(storagePath)
+      .delete({ ignoreNotFound: true })
+      .catch((err) => console.error("מחיקת קובץ מ-Storage נכשלה", storagePath, err));
+  }
   res.json({ ok: true });
 });
 

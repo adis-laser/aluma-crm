@@ -35,6 +35,19 @@ export interface ClientUpdate {
   createdAt: Timestamp;
 }
 
+/** קובץ שהועלה ללקוח (למשל הצעת מחיר), נשמר ב-Firebase Storage ומתועד כאן. */
+export interface ClientFile {
+  id: string;
+  clientId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt: Timestamp;
+}
+
 export interface Contact {
   id: string;
   clientId: string;

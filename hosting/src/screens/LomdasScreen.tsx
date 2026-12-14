@@ -22,6 +22,7 @@ import {
   dateInputToIso,
   emptyToNull,
   formatDate,
+  formatFileSize,
   isoToDateInput,
   numberOrNull,
   numberToInput,
@@ -30,13 +31,6 @@ import {
   useSubmit,
   type FormFieldElement,
 } from "./common";
-
-function formatFileSize(bytes?: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 const LOMDA_STATUS_BADGE: Record<string, string> = {
   "יצירת לומדה וביצוע התאמות": "badge-neutral",

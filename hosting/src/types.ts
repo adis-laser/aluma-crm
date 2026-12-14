@@ -108,6 +108,18 @@ export interface ClientUpdate {
   createdAt: string;
 }
 
+export interface ClientFile {
+  id: string;
+  clientId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt?: string;
+}
+
 export interface LeadNote {
   id: string;
   leadId: string;
