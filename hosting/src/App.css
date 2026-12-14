@@ -1112,6 +1112,7 @@ table tr.row-link:hover td {
 .contact-actions {
   display: inline-flex;
   gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 .contact-action {
@@ -1150,6 +1151,7 @@ table tr.row-link:hover td {
 
 .field-with-actions input {
   flex: 1;
+  min-width: 0;
 }
 
 /* נקודת סטטוס צבעונית, לשימוש עתידי ליד ערכי סטטוס בטבלאות */
