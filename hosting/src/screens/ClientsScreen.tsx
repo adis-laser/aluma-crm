@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { apiFetch } from "../api";
 import type {
   Client,
@@ -60,6 +60,24 @@ export function ClientsScreen({
   return <ClientList onCreate={() => setSelected("new")} onOpen={(c) => setSelected(c)} />;
 }
 
+/** אות הקיבוץ לפי התו הראשון בשם (אנגלית הופכת לאות רישית, עברית נשארת כפי שהיא). */
+function groupLetter(name: string): string {
+  const ch = name.trim().charAt(0);
+  return ch ? ch.toLocaleUpperCase("he") : "#";
+}
+
+/** קיבוץ רשימה ממוינת לקבוצות רצופות לפי groupLetter. */
+function groupByLetter<T>(rows: T[], nameOf: (row: T) => string): { letter: string; rows: T[] }[] {
+  const groups: { letter: string; rows: T[] }[] = [];
+  for (const row of rows) {
+    const letter = groupLetter(nameOf(row));
+    const last = groups[groups.length - 1];
+    if (last && last.letter === letter) last.rows.push(row);
+    else groups.push({ letter, rows: [row] });
+  }
+  return groups;
+}
+
 function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (client: Client) => void }) {
   const clients = useApi<Client[]>("/clients");
   const [search, setSearch] = useState("");
@@ -92,6 +110,7 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
               )
             : allRows;
           const rows = [...filtered].sort((a, b) => a.name.localeCompare(b.name, "he"));
+          const groups = groupByLetter(rows, (c) => c.name);
           return rows.length === 0 ? (
             <p className="muted">{term ? "לא נמצאו לקוחות מתאימים." : "אין לקוחות להצגה."}</p>
           ) : (
@@ -104,14 +123,21 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
                 </tr>
               </thead>
               <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id} className="row-link" onClick={() => onOpen(c)}>
-                    <td className="client-name-cell">{c.name}</td>
-                    <td dir="ltr" className="hide-on-mobile">
-                      {c.taxId}
-                    </td>
-                    <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
-                  </tr>
+                {groups.map((group) => (
+                  <Fragment key={"group-" + group.letter + group.rows[0].id}>
+                    <tr className="group-header-row">
+                      <td colSpan={3}>{group.letter}</td>
+                    </tr>
+                    {group.rows.map((c) => (
+                      <tr key={c.id} className="row-link" onClick={() => onOpen(c)}>
+                        <td className="client-name-cell">{c.name}</td>
+                        <td dir="ltr" className="hide-on-mobile">
+                          {c.taxId}
+                        </td>
+                        <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
