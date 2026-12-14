@@ -274,8 +274,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            שלום,
-            <strong>{user.displayName ?? user.email}</strong>
+            <span className="sidebar-avatar">{(user.displayName ?? user.email ?? "?").trim().charAt(0).toUpperCase()}</span>
+            <span>
+              שלום,
+              <strong>{user.displayName ?? user.email}</strong>
+            </span>
           </div>
           <button type="button" onClick={() => signOut(auth)}>
             <IconLogout />
