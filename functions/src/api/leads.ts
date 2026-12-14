@@ -17,6 +17,45 @@ const REQUIRED_FIELDS = ["companyName", "source", "status"];
 export const leadsRouter = Router();
 leadsRouter.use(requireRole(["admin", "sales"]));
 
+/**
+ * כשליד הופך ללקוח, הקבצים שהועלו אליו בזמן שהיה ליד (קבצים זמניים) עוברים
+ * לקבצי הלקוח החדש - גם ב-Storage (move בפועל, לא העתקה) וגם ברישום ב-Firestore,
+ * כך שמופיעים מעכשיו רק תחת "קבצים" בכרטיס הלקוח.
+ */
+async function transferLeadFilesToClient(leadId: string, clientId: string): Promise<void> {
+  const db = admin.firestore();
+  const filesSnap = await db.collection("leads").doc(leadId).collection("files").get();
+  if (filesSnap.empty) return;
+  const bucket = admin.storage().bucket();
+  await Promise.all(
+    filesSnap.docs.map(async (doc) => {
+      const data = doc.data();
+      const oldPath = data.storagePath as string | undefined;
+      if (!oldPath) return;
+      const newPath = oldPath.replace(`leads/${leadId}/files/`, `clients/${clientId}/files/`);
+      try {
+        await bucket.file(oldPath).move(newPath);
+      } catch (err) {
+        console.error("העברת קובץ מליד ללקוח נכשלה (Storage)", oldPath, err);
+        return;
+      }
+      const newRef = db.collection("clients").doc(clientId).collection("files").doc();
+      await newRef.set({
+        name: data.name,
+        storagePath: newPath,
+        contentType: data.contentType ?? null,
+        size: data.size ?? null,
+        authorName: data.authorName ?? null,
+        authorEmail: data.authorEmail ?? null,
+        createdAt: data.createdAt ?? admin.firestore.Timestamp.now(),
+        id: newRef.id,
+        clientId,
+      });
+      await doc.ref.delete();
+    })
+  );
+}
+
 /** GET /api/leads?status=... */
 leadsRouter.get("/", async (req, res) => {
   let query: admin.firestore.Query = admin.firestore().collection("leads");
@@ -42,8 +81,16 @@ leadsRouter.post("/", async (req, res) => {
 });
 
 leadsRouter.patch("/:id", async (req, res) => {
-  const ref = (await findOr404("leads", req.params.id)).ref;
-  await ref.update(buildUpdate(req.body ?? {}, DATE_FIELDS));
+  const before = await findOr404("leads", req.params.id);
+  const ref = before.ref;
+  const update = buildUpdate(req.body ?? {}, DATE_FIELDS);
+  await ref.update(update);
+  const newClientId = update.convertedToClientId;
+  const justConverted =
+    typeof newClientId === "string" && newClientId && !before.data()?.convertedToClientId;
+  if (justConverted) {
+    await transferLeadFilesToClient(req.params.id, newClientId as string);
+  }
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
 });
 
