@@ -475,6 +475,10 @@ button.danger:hover:not(:disabled) {
   display: none;
 }
 
+.task-name-sub {
+  display: none;
+}
+
 @media (max-width: 860px) {
   .menu-toggle {
     display: flex;
