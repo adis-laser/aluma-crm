@@ -265,7 +265,13 @@ function LomdaTable({
       <tbody>
         {rows.map((l) => (
           <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
-            <td className="lomda-name-cell">{l.clientId ? clientName(l.clientId) : l.notes || clientName(l.clientId)}</td>
+            <td className="lomda-name-cell">
+              {l.clientId ? clientName(l.clientId) : l.notes || clientName(l.clientId)}
+              <span className="task-name-sub">
+                {l.type}
+                <LomdaStatusBadge status={l.status} />
+              </span>
+            </td>
             <td className="hide-on-mobile">{l.type}</td>
             <td className="hide-on-mobile">{l.lmsSystem}</td>
             <td className="hide-on-mobile">

@@ -516,7 +516,7 @@ button.danger:hover:not(:disabled) {
   }
 
   .clients-table .client-name-cell {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 600;
     padding: 0.85rem 0.65rem;
   }
@@ -526,7 +526,7 @@ button.danger:hover:not(:disabled) {
   }
 
   .lomdas-table .lomda-name-cell {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 600;
     padding: 0.85rem 0.65rem;
   }
@@ -536,9 +536,31 @@ button.danger:hover:not(:disabled) {
   }
 
   .tasks-table .task-name-cell {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 600;
     padding: 0.85rem 0.65rem;
+  }
+
+  .client-name-cell,
+  .lomda-name-cell,
+  .task-name-cell {
+    white-space: normal;
+  }
+
+  .task-name-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .task-name-sub .badge {
+    font-size: 0.72rem;
+    padding: 0.1rem 0.5rem;
   }
 }
 
@@ -752,6 +774,23 @@ button.danger:hover:not(:disabled) {
 .badge-teal {
   background: var(--tone-teal-bg);
   color: var(--tone-teal-fg);
+}
+
+.badge.tone-orange {
+  background: var(--tone-orange-bg);
+  color: var(--tone-orange-fg);
+}
+.badge.tone-green {
+  background: var(--tone-green-bg);
+  color: var(--tone-green-fg);
+}
+.badge.tone-blue {
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue-fg);
+}
+.badge.tone-pink {
+  background: var(--tone-pink-bg);
+  color: var(--tone-pink-fg);
 }
 
 .attention-list {

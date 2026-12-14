@@ -119,7 +119,13 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                             const lomda = lomdaById.get(t.lomdaId);
                             return (
                               <tr key={t.id} className="row-link" onClick={() => onOpenLomda(t.lomdaId)}>
-                                <td className="task-name-cell">{lomda ? clientName(lomda.clientId) : "—"}</td>
+                                <td className="task-name-cell">
+                                  {lomda ? clientName(lomda.clientId) : "—"}
+                                  <span className="task-name-sub">
+                                    {(lomda?.type ?? "—") + " · " + t.type}
+                                    <span className={"badge tone-" + TASK_TONES[t.status]}>{t.status}</span>
+                                  </span>
+                                </td>
                                 <td className="hide-on-mobile">{lomda?.type ?? "—"}</td>
                                 <td className="hide-on-mobile">{t.type}</td>
                                 <td className="hide-on-mobile" onClick={(e) => e.stopPropagation()}>

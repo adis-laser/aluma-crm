@@ -110,7 +110,10 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id} className="row-link" onClick={() => onOpen(c)}>
-                    <td className="client-name-cell">{c.name}</td>
+                    <td className="client-name-cell">
+                      {c.name}
+                      {c.taxId && <span className="task-name-sub" dir="ltr">{c.taxId}</span>}
+                    </td>
                     <td dir="ltr" className="hide-on-mobile">
                       {c.taxId}
                     </td>
