@@ -232,33 +232,39 @@ function LeadTable({
 
 function LeadStatusGroupTable({ rows, onOpen }: { rows: Lead[]; onOpen: (lead: Lead) => void }) {
   return (
-    <table>
+    <table className="leads-table">
       <thead>
         <tr>
           <th>שם החברה</th>
-          <th>איש קשר</th>
-          <th>טלפון</th>
-          <th>אימייל</th>
-          <th>מקור</th>
-          <th>סטטוס</th>
-          <th>פולואפ</th>
-          <th>נוצר בתאריך</th>
+          <th className="hide-on-mobile">איש קשר</th>
+          <th className="hide-on-mobile">טלפון</th>
+          <th className="hide-on-mobile">אימייל</th>
+          <th className="hide-on-mobile">מקור</th>
+          <th className="hide-on-mobile">סטטוס</th>
+          <th className="hide-on-mobile">פולואפ</th>
+          <th className="hide-on-mobile">נוצר בתאריך</th>
           <th>פעולות</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((l) => (
           <tr key={l.id} className="row-link" onClick={() => onOpen(l)}>
-            <td>{l.companyName}</td>
-            <td>{l.contactName ?? "—"}</td>
-            <td dir="ltr">{l.phone ?? "—"}</td>
-            <td dir="ltr">{l.email ?? "—"}</td>
-            <td>{l.source}</td>
-            <td>
+            <td className="lead-name-cell">
+              {l.companyName}
+              <span className="task-name-sub">
+                {(l.contactName ?? "—") + (l.phone ? " · " + l.phone : "")}
+                <LeadStatusBadge status={l.status} />
+              </span>
+            </td>
+            <td className="hide-on-mobile">{l.contactName ?? "—"}</td>
+            <td dir="ltr" className="hide-on-mobile">{l.phone ?? "—"}</td>
+            <td dir="ltr" className="hide-on-mobile">{l.email ?? "—"}</td>
+            <td className="hide-on-mobile">{l.source}</td>
+            <td className="hide-on-mobile">
               <LeadStatusBadge status={l.status} />
             </td>
-            <td>{formatDate(l.followUpDate)}</td>
-            <td>{formatDate(l.createdAt)}</td>
+            <td className="hide-on-mobile">{formatDate(l.followUpDate)}</td>
+            <td className="hide-on-mobile">{formatDate(l.createdAt)}</td>
             <td>{l.phone && <ContactActions phone={l.phone} />}</td>
           </tr>
         ))}

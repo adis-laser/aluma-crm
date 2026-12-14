@@ -541,9 +541,20 @@ button.danger:hover:not(:disabled) {
     padding: 0.85rem 0.65rem;
   }
 
+  .leads-table .hide-on-mobile {
+    display: none;
+  }
+
+  .leads-table .lead-name-cell {
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 0.85rem 0.65rem;
+  }
+
   .client-name-cell,
   .lomda-name-cell,
-  .task-name-cell {
+  .task-name-cell,
+  .lead-name-cell {
     white-space: normal;
   }
 
