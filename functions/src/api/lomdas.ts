@@ -14,7 +14,7 @@ import {
 } from "./utils";
 
 const DATE_FIELDS = ["licenseStartDate", "licenseEndDate", "openTargetDate", "dealClosedDate"];
-const REQUIRED_FIELDS = ["clientId", "type", "licenseStartDate", "licenseEndDate", "lmsSystem", "status"];
+const REQUIRED_FIELDS = ["type", "licenseStartDate", "licenseEndDate", "lmsSystem", "status"];
 const DEFAULT_TASK_STATUS: TaskStatus = "בעבודה/דורש התייחסות";
 
 export const lomdasRouter = Router();

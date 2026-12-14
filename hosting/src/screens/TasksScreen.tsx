@@ -35,7 +35,8 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
         <Status state={clients}>
           {(clientRows) => {
             const lomdaById = new Map(lomdaRows.map((l) => [l.id, l]));
-            const clientName = (id: string) => clientRows.find((c) => c.id === id)?.name ?? "—";
+            const clientName = (id?: string | null) =>
+              id ? clientRows.find((c) => c.id === id)?.name ?? "—" : "תבנית (ללא לקוח)";
 
             return (
               <section className="card">

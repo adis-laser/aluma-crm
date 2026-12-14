@@ -160,7 +160,7 @@ function AttentionList({
   onOpenLomda,
 }: {
   lomdas: Lomda[];
-  clientName: (id: string) => string;
+  clientName: (id?: string | null) => string;
   onOpenLomda?: (lomdaId: string) => void;
 }) {
   const items = useMemo(
@@ -205,7 +205,7 @@ function AttentionList({
 }
 
 /** משימות פתוחות על פני כל הלומדות (collectionGroup בשרת), הישנות ביותר קודם. */
-function OpenTasksCard({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id: string) => string }) {
+function OpenTasksCard({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (id?: string | null) => string }) {
   const tasks = useApi<LomdaTask[]>("/dashboard/open-tasks?limit=50");
   const lomdaById = useMemo(() => new Map(lomdas.map((l) => [l.id, l])), [lomdas]);
 
@@ -367,7 +367,8 @@ export function DashboardScreen({
   const clients = useApi<Client[]>("/clients");
   const lomdas = useApi<Lomda[]>("/lomdas");
 
-  const clientName = (id: string) => clients.data?.find((c) => c.id === id)?.name ?? id;
+  const clientName = (id?: string | null) =>
+    id ? clients.data?.find((c) => c.id === id)?.name ?? id : "תבנית (ללא לקוח)";
 
   return (
     <>

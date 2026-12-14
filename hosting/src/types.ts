@@ -163,7 +163,8 @@ export interface Contact {
 
 export interface Lomda {
   id: string;
-  clientId: string;
+  /** ללא לקוח = תבנית/קטלוג פנימי, לא שירות ללקוח בפועל (למשל לומדות "בשירות" שהגיעו ממונדיי). */
+  clientId?: string | null;
   type: string;
   userCount?: number | null;
   annualPrice?: number | null;

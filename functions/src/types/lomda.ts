@@ -20,7 +20,8 @@ export type LomdaStatus =
  */
 export interface Lomda {
   id: string;
-  clientId: string;
+  /** ללא לקוח = תבנית/קטלוג פנימי, לא שירות ללקוח בפועל (למשל לומדות "בשירות" שהגיעו ממונדיי). */
+  clientId?: string;
   /** סוג הלומדה, למשל "מניעת הטרדה מינית", "בטיחות בעבודה" וכו'. */
   type: string;
   userCount?: number;

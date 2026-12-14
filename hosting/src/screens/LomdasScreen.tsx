@@ -112,7 +112,8 @@ function LomdaList({
   onOpen: (id: string) => void;
 }) {
   const lomdas = useApi<Lomda[]>("/lomdas");
-  const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "—";
+  const clientName = (id?: string | null) =>
+    id ? clients.find((c) => c.id === id)?.name ?? "—" : "תבנית (ללא לקוח)";
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [endingThisMonth, setEndingThisMonth] = useState(false);
@@ -144,7 +145,10 @@ function LomdaList({
           const term = search.trim().toLowerCase();
           let rows = term
             ? allRows.filter(
-                (l) => clientName(l.clientId).toLowerCase().includes(term) || l.type.toLowerCase().includes(term)
+                (l) =>
+                  clientName(l.clientId).toLowerCase().includes(term) ||
+                  l.type.toLowerCase().includes(term) ||
+                  (l.notes ?? "").toLowerCase().includes(term)
               )
             : allRows;
           if (typeFilter) rows = rows.filter((l) => l.type === typeFilter);
@@ -243,7 +247,7 @@ function LomdaTable({
   onOpen,
 }: {
   rows: Lomda[];
-  clientName: (id: string) => string;
+  clientName: (id?: string | null) => string;
   onOpen: (id: string) => void;
 }) {
   return (
@@ -261,7 +265,7 @@ function LomdaTable({
       <tbody>
         {rows.map((l) => (
           <tr key={l.id} className="row-link" onClick={() => onOpen(l.id)}>
-            <td className="lomda-name-cell">{clientName(l.clientId)}</td>
+            <td className="lomda-name-cell">{l.clientId ? clientName(l.clientId) : l.notes || clientName(l.clientId)}</td>
             <td className="hide-on-mobile">{l.type}</td>
             <td className="hide-on-mobile">{l.lmsSystem}</td>
             <td className="hide-on-mobile">
@@ -502,7 +506,7 @@ function LomdaForm({
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const payload = {
-      clientId: values.clientId,
+      clientId: emptyToNull(values.clientId),
       type: values.type.trim(),
       userCount: numberOrNull(values.userCount),
       annualPrice: numberOrNull(values.annualPrice),
@@ -538,9 +542,9 @@ function LomdaForm({
       <h2>{lomda ? "פרטי לומדה" : "לומדה חדשה"}</h2>
       <form className="form-grid" onSubmit={onSubmit}>
         <label>
-          לקוח *
-          <select value={values.clientId} onChange={set("clientId")} required>
-            <option value="">בחירה...</option>
+          לקוח
+          <select value={values.clientId} onChange={set("clientId")}>
+            <option value="">ללא לקוח (תבנית פנימית)</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

@@ -22,6 +22,9 @@ async function issueDocument(lomdaId: string, type: number) {
   if (lomda.annualPrice == null) {
     throw new ApiError(400, "ללומדה אין מחיר שנתי (annualPrice)");
   }
+  if (!lomda.clientId) {
+    throw new ApiError(400, "ללומדה אין לקוח מקושר (תבנית ללא לקוח)");
+  }
 
   const clientSnap = await findOr404("clients", lomda.clientId);
   const client = { id: clientSnap.id, ...clientSnap.data() } as Client;
