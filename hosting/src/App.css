@@ -160,6 +160,51 @@ button.danger:hover:not(:disabled) {
   background: #f9d6d3;
 }
 
+.file-upload-btn {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.file-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.file-meta {
+  font-size: 0.85rem;
+}
+
+.file-delete {
+  margin-inline-start: auto;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
 .btn-cta-green {
   display: block;
   width: 100%;

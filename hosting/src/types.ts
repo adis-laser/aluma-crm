@@ -153,6 +153,18 @@ export interface LomdaTask {
   createdAt?: string;
 }
 
+export interface LomdaFile {
+  id: string;
+  lomdaId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt?: string;
+}
+
 export interface AppUser {
   uid: string;
   name: string;

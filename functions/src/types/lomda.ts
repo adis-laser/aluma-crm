@@ -48,6 +48,19 @@ export interface Lomda {
   mondayItemId?: string;
 }
 
+/** קובץ שהועלה ללומדה (למשל הצעת מחיר), נשמר ב-Firebase Storage ומתועד כאן. */
+export interface LomdaFile {
+  id: string;
+  lomdaId: string;
+  name: string;
+  storagePath: string;
+  contentType?: string;
+  size?: number;
+  authorName?: string;
+  authorEmail?: string;
+  createdAt: Timestamp;
+}
+
 export type TaskType =
   | "התאמת לומדה"
   | "הכנת טופס ללקוח"

@@ -84,6 +84,63 @@ lomdasRouter.patch("/:id", async (req, res) => {
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
 });
 
+/** קבצי הלומדה (למשל הצעת מחיר) - הבייטים כבר הועלו ל-Storage מהדפדפן, כאן רק נרשם המטא-דאטה. */
+lomdasRouter.get("/:id/files", async (req, res) => {
+  await findOr404("lomdas", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("lomdas")
+    .doc(req.params.id)
+    .collection("files")
+    .orderBy("createdAt", "desc")
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+/** רישום קובץ שהועלה ל-Storage תחת lomdas/{id}/files/... */
+lomdasRouter.post("/:id/files", async (req, res) => {
+  await findOr404("lomdas", req.params.id);
+  const body = req.body ?? {};
+  requireFields(body, ["name", "storagePath"]);
+  if (typeof body.storagePath !== "string" || !body.storagePath.startsWith(`lomdas/${req.params.id}/files/`)) {
+    throw new ApiError(400, "storagePath לא תואם ללומדה.");
+  }
+  const ref = admin.firestore().collection("lomdas").doc(req.params.id).collection("files").doc();
+  const data = {
+    ...buildNew(body, []),
+    id: ref.id,
+    lomdaId: req.params.id,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
+  };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});
+
+/** מחיקת קובץ (גם מהתיעוד וגם מ-Storage). */
+lomdasRouter.delete("/:id/files/:fileId", async (req, res) => {
+  await findOr404("lomdas", req.params.id);
+  const fileRef = admin
+    .firestore()
+    .collection("lomdas")
+    .doc(req.params.id)
+    .collection("files")
+    .doc(req.params.fileId);
+  const snap = await fileRef.get();
+  if (!snap.exists) throw new ApiError(404, "לא נמצא");
+  const storagePath = snap.data()?.storagePath as string | undefined;
+  await fileRef.delete();
+  if (storagePath) {
+    await admin
+      .storage()
+      .bucket()
+      .file(storagePath)
+      .delete({ ignoreNotFound: true })
+      .catch((err) => console.error("מחיקת קובץ מ-Storage נכשלה", storagePath, err));
+  }
+  res.json({ ok: true });
+});
+
 /** עדכון סטטוס/שיוך של משימה אחת מתוך צ'קליסט הלומדה. */
 lomdasRouter.patch("/:id/tasks/:taskId", async (req, res) => {
   await findOr404("lomdas", req.params.id);
