@@ -8,8 +8,9 @@ import {
   type User,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import type { Lead, Role } from "./types";
+import type { Client, Lead, Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
+import { GlobalSearch } from "./screens/GlobalSearch";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen } from "./screens/LomdasScreen";
@@ -216,6 +217,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [lomdaId, setLomdaId] = useState<string | null>(null);
   // ליד שנפתח מתוך הדשבורד - נטען בלשונית הלידים
   const [openLead, setOpenLead] = useState<Lead | null>(null);
+  // לקוח שנפתח מתוך החיפוש הכללי - נטען בלשונית הלקוחות
+  const [openClient, setOpenClient] = useState<Client | null>(null);
   // לקוח שעבורו נפתח טופס "לומדה חדשה" מתוך מסך הלקוח
   const [createLomdaForClientId, setCreateLomdaForClientId] = useState<string | null>(null);
   // יצירה מהירה מהדשבורד: "ליד חדש" או "לקוח חדש"
@@ -224,9 +227,17 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
 
+  function openClientFromSearch(client: Client) {
+    setLomdaId(null);
+    setOpenLead(null);
+    setOpenClient(client);
+    setView("clients");
+  }
+
   function changeView(next: View) {
     setLomdaId(null);
     setOpenLead(null);
+    setOpenClient(null);
     setCreateLomdaForClientId(null);
     setQuickAdd(null);
     setView(next);
@@ -318,6 +329,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
 
       <main className="main">
         <div className="topbar">
+          <GlobalSearch
+            onOpenLead={openLeadFromDashboard}
+            onOpenClient={openClientFromSearch}
+            onOpenLomda={openLomda}
+          />
           <NotificationsBell onOpenLead={openLeadFromDashboard} />
           <button
             type="button"
@@ -353,6 +369,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             onCreateLomda={createLomdaForClient}
             startNew={quickAdd === "client"}
             onStartNewHandled={() => setQuickAdd(null)}
+            openClient={openClient}
+            onClientOpened={() => setOpenClient(null)}
           />
         )}
         {view === "lomdas" && (

@@ -34,11 +34,15 @@ export function ClientsScreen({
   onCreateLomda,
   startNew,
   onStartNewHandled,
+  openClient,
+  onClientOpened,
 }: {
   onOpenLomda: (lomdaId: string) => void;
   onCreateLomda: (clientId: string) => void;
   startNew?: boolean;
   onStartNewHandled?: () => void;
+  openClient?: Client | null;
+  onClientOpened?: () => void;
 }) {
   const [selected, setSelected] = useState<Client | "new" | null>(null);
 
@@ -48,6 +52,14 @@ export function ClientsScreen({
       onStartNewHandled?.();
     }
   }, [startNew, onStartNewHandled]);
+
+  // לקוח שנבחר מהחיפוש הכללי - נפתח ישר בפרטים שלו
+  useEffect(() => {
+    if (openClient) {
+      setSelected(openClient);
+      onClientOpened?.();
+    }
+  }, [openClient, onClientOpened]);
 
   if (selected === "new") {
     return <ClientForm onSaved={(c) => setSelected(c)} onCancel={() => setSelected(null)} />;
