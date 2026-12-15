@@ -114,7 +114,13 @@ function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
   );
 }
 
-/** פילוח לומדות לפי סטטוס, כגרף פסים צבעוני. */
+/** צבעי פלטת האפליקציה (ירוקים/נייבי) לפרוסות הגרף העגול. */
+const PIE_COLORS = [
+  "#2f9171", "#142e28", "#5fcf8f", "#227055", "#8fd6b5",
+  "#1d3f37", "#b7e4cf", "#4f7d70", "#71837b",
+];
+
+/** פילוח לומדות לפי סטטוס, כגרף עיגול עם מקרא. */
 function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -123,7 +129,30 @@ function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
       .map(([status, count]) => ({ status, count }))
       .sort((a, b) => b.count - a.count);
   }, [lomdas]);
-  const max = Math.max(1, ...counts.map((c) => c.count));
+  const total = counts.reduce((sum, c) => sum + c.count, 0);
+
+  // חישוב הפרוסות: מתחילים מלמעלה (-90°) ועוברים עם כיוון השעון
+  let angle = -Math.PI / 2;
+  const slices = counts.map((c, i) => {
+    const sweep = total > 0 ? (c.count / total) * Math.PI * 2 : 0;
+    const start = angle;
+    const end = angle + sweep;
+    angle = end;
+    const r = 50;
+    const cx = 50;
+    const cy = 50;
+    const x0 = cx + r * Math.cos(start);
+    const y0 = cy + r * Math.sin(start);
+    const x1 = cx + r * Math.cos(end);
+    const y1 = cy + r * Math.sin(end);
+    const large = sweep > Math.PI ? 1 : 0;
+    // פרוסה אחת שמכסה את כל העיגול - מציירים עיגול מלא
+    const d =
+      counts.length === 1
+        ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} Z`
+        : `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
+    return { ...c, d, color: PIE_COLORS[i % PIE_COLORS.length] };
+  });
 
   return (
     <div className="card">
@@ -131,22 +160,25 @@ function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
       {counts.length === 0 ? (
         <p className="muted">אין לומדות להצגה.</p>
       ) : (
-        <div className="bars">
-          {counts.map(({ status, count }) => (
-            <div className="bar-row" key={status}>
-              <span className="bar-label">{status}</span>
-              <div className="bar-track">
-                <div
-                  className="bar-fill"
-                  style={{
-                    width: `${(count / max) * 100}%`,
-                    background: `var(--tone-${STATUS_TONES[status] ?? "blue"}-fg)`,
-                  }}
-                />
-              </div>
-              <span className="bar-count">{count}</span>
-            </div>
-          ))}
+        <div className="pie-wrap">
+          <svg viewBox="0 0 100 100" className="pie-chart" role="img" aria-label="פילוח לומדות לפי סטטוס">
+            {slices.map((s) => (
+              <path key={s.status} d={s.d} fill={s.color} stroke="#fff" strokeWidth="0.8">
+                <title>{`${s.status}: ${s.count}`}</title>
+              </path>
+            ))}
+          </svg>
+          <ul className="pie-legend">
+            {slices.map((s) => (
+              <li key={s.status}>
+                <span className="pie-dot" style={{ background: s.color }} />
+                <span className="pie-label">{s.status}</span>
+                <span className="pie-count">
+                  {s.count} ({Math.round((s.count / total) * 100)}%)
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
