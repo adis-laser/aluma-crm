@@ -13,6 +13,7 @@ import { ClientsScreen } from "./screens/ClientsScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen } from "./screens/LomdasScreen";
+import { NotificationsBell } from "./screens/NotificationsBell";
 import { SalesResourcesScreen } from "./screens/SalesResourcesScreen";
 import { TasksScreen } from "./screens/TasksScreen";
 import { UsersScreen } from "./screens/UsersScreen";
@@ -289,6 +290,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
 
       <main className="main">
         <div className="topbar">
+          <NotificationsBell onOpenLead={openLeadFromDashboard} />
           <button
             type="button"
             className="refresh-toggle secondary"

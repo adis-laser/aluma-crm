@@ -133,11 +133,13 @@ function addressesIn(text: string): string[] {
   return (text.match(ADDRESS_RE) ?? []).map((a) => a.toLowerCase());
 }
 
-/** מפה: כתובת מייל של ליד -> מזהי הלידים שמשויכים אליה. */
-async function leadEmailIndex(): Promise<Map<string, string[]>> {
+/** מפה: כתובת מייל של ליד -> מזהי הלידים שמשויכים אליה, ומפה של מזהה ליד -> שם החברה. */
+async function leadEmailIndex(): Promise<{ index: Map<string, string[]>; names: Map<string, string> }> {
   const snap = await admin.firestore().collection("leads").get();
   const index = new Map<string, string[]>();
+  const names = new Map<string, string>();
   for (const doc of snap.docs) {
+    names.set(doc.id, String(doc.data().companyName ?? ""));
     const raw = String(doc.data().email ?? "");
     for (const address of addressesIn(raw)) {
       const list = index.get(address) ?? [];
@@ -145,7 +147,7 @@ async function leadEmailIndex(): Promise<Map<string, string[]>> {
       index.set(address, list);
     }
   }
-  return index;
+  return { index, names };
 }
 
 /** שאילתת Gmail שמביאה מיילים שבהם מופיעה אחת מהכתובות (מ/אל/עותק). */
@@ -202,8 +204,10 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
     throw err;
   }
 
-  const index = await leadEmailIndex();
+  const { index, names } = await leadEmailIndex();
   const addresses = [...index.keys()];
+  // סנכרון ראשון (בלי lastSyncAt) שולף היסטוריה - לא שולחים עליה התראות, רק מסנכרון שוטף.
+  const notify = Boolean(account.lastSyncAt);
   const afterSeconds = account.lastSyncAt
     ? Math.floor(account.lastSyncAt.toMillis() / 1000) - 86400
     : Math.floor(Date.now() / 1000) - INITIAL_WINDOW_DAYS * 86400;
@@ -242,7 +246,22 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
       createdAt: admin.firestore.Timestamp.now(),
     };
     for (const leadId of leadIds) {
-      await db.collection("leads").doc(leadId).collection("emails").doc(meta.id).set(data);
+      const emailRef = db.collection("leads").doc(leadId).collection("emails").doc(meta.id);
+      const existed = (await emailRef.get()).exists;
+      await emailRef.set(data);
+      // התראה רק על מייל נכנס חדש שלא היה שמור קודם.
+      if (notify && !existed && direction === "received") {
+        await db.collection("notifications").add({
+          kind: "email",
+          leadId,
+          leadName: names.get(leadId) ?? "",
+          emailId: meta.id,
+          subject: data.subject,
+          from,
+          date: data.date,
+          createdAt: admin.firestore.Timestamp.now(),
+        });
+      }
     }
     saved++;
   }

@@ -977,39 +977,39 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
       )}
       {emails.data && emails.data.length === 0 && <p>אין מיילים שמורים לליד הזה.</p>}
       {emails.data && emails.data.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>תאריך</th>
-              <th>כיוון</th>
-              <th>מאת</th>
-              <th>אל</th>
-              <th>נושא</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {emails.data.map((m) => (
-              <tr key={m.id}>
-                <td>{m.date ? new Date(m.date).toLocaleString("he-IL") : ""}</td>
-                <td>{m.direction === "sent" ? "נשלח" : "התקבל"}</td>
-                <td dir="ltr">{m.from}</td>
-                <td dir="ltr">{m.to}</td>
-                <td>
-                  <strong>{m.subject || "(ללא נושא)"}</strong>
-                  <div style={{ fontSize: "0.85em", color: "#666" }}>{m.snippet}</div>
-                </td>
-                <td>
-                  {m.source === "manual" && (
-                    <button type="button" className="danger" onClick={() => removeManual(m.id)}>
-                      מחיקה
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {emails.data.map((m) => (
+            <div
+              key={m.id}
+              style={{
+                border: "1px solid #e3e8e6",
+                borderRadius: 10,
+                padding: "10px 12px",
+                minWidth: 0,
+                overflowWrap: "anywhere",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: "0.85em", color: "#666" }}>
+                <span>{m.date ? new Date(m.date).toLocaleString("he-IL") : ""}</span>
+                <span>{m.direction === "sent" ? "נשלח" : "התקבל"}</span>
+              </div>
+              <div style={{ fontWeight: 600, marginTop: 4 }}>{m.subject || "(ללא נושא)"}</div>
+              {m.snippet && <div style={{ fontSize: "0.9em", color: "#555", marginTop: 2 }}>{m.snippet}</div>}
+              <div dir="ltr" style={{ fontSize: "0.8em", color: "#777", marginTop: 6 }}>
+                מאת: {m.from}
+                <br />
+                אל: {m.to}
+              </div>
+              {m.source === "manual" && (
+                <div style={{ marginTop: 6 }}>
+                  <button type="button" className="danger" onClick={() => removeManual(m.id)}>
+                    מחיקה
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );
