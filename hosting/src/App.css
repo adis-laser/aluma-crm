@@ -755,6 +755,31 @@ button.danger:hover:not(:disabled) {
     color: #0f7b3a;
   }
 
+  /* הכללי של כפתורים צובע רקע ירוק במצב hover/לחיצה - בסרגל התחתון הרקע נשאר שקוף */
+  .bottom-nav .bottom-nav-item,
+  .bottom-nav .bottom-nav-item:hover:not(:disabled),
+  .bottom-nav .bottom-nav-item:active:not(:disabled),
+  .bottom-nav .bottom-nav-item:focus,
+  .bottom-nav .bottom-nav-item.active:hover:not(:disabled) {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    transform: none;
+  }
+
+  .bottom-nav .bottom-nav-item:hover:not(:disabled) {
+    color: #6b7b74;
+  }
+
+  .bottom-nav .bottom-nav-item.active:hover:not(:disabled),
+  .bottom-nav .bottom-nav-item.active {
+    color: #0f7b3a;
+  }
+
+  .drawer-close:hover:not(:disabled) {
+    background: transparent;
+  }
+
   .main {
     padding-bottom: 7rem;
   }
