@@ -453,6 +453,14 @@ button.danger:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* כפתור חזרה מעל תוכן כל מסך */
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0.6rem;
+}
+
 /* פאנל ההתראות: על מסך רגיל נפתח מתחת לפעמון; בסלולר ברוחב המסך כדי שלא ייחתך */
 .notif-panel {
   position: absolute;

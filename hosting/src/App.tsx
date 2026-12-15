@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -228,7 +228,39 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [quickAdd, setQuickAdd] = useState<"lead" | "client" | "lomda" | null>(null);
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // היסטוריית המסכים לכפתור "חזרה": כל מעבר בין מסכים דוחף את המסך שממנו יצאנו
+  const [navStack, setNavStack] = useState<View[]>([]);
+  const prevView = useRef<View>("dashboard");
+  const skipPush = useRef(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
+
+  useEffect(() => {
+    if (prevView.current !== view && !skipPush.current) {
+      const from = prevView.current;
+      setNavStack((s) => [...s, from]);
+    }
+    skipPush.current = false;
+    prevView.current = view;
+  }, [view]);
+
+  // חזרה: קודם סוגרים פריט שנפתח (לומדה/ליד/לקוח/טופס), ואחר כך חוזרים למסך הקודם
+  function goBack() {
+    if (lomdaId || openLead || openClient || createLomdaForClientId || quickAdd) {
+      setLomdaId(null);
+      setOpenLead(null);
+      setOpenClient(null);
+      setCreateLomdaForClientId(null);
+      setQuickAdd(null);
+      return;
+    }
+    const prev = navStack[navStack.length - 1] ?? "dashboard";
+    setNavStack((s) => s.slice(0, -1));
+    if (prev !== view) skipPush.current = true;
+    setLeadPreset(null);
+    setLomdaPreset(null);
+    setView(prev);
+    setSidebarOpen(false);
+  }
 
   // כרטיס מדד בדשבורד: "לידים חדשים" פותח לידים בסטטוס ליד חדש, והשאר פותחים לומדות מסוננות
   function openFromMetric(target: MetricTarget) {
@@ -377,6 +409,15 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
         </div>
         {/* כפתור "+" להוספה מהירה - זמין בכל המסכים */}
         <QuickAddButton onAdd={quickAddFromDashboard} />
+        {(view !== "dashboard" || navStack.length > 0 || lomdaId || openLead || openClient) && (
+          <button type="button" className="back-button secondary" onClick={goBack}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M12 5l7 7-7 7" />
+            </svg>
+            חזרה
+          </button>
+        )}
         {view === "dashboard" && (
           <DashboardScreen
             onOpenLead={openLeadFromDashboard}
