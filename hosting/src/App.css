@@ -619,6 +619,36 @@ button.danger:hover:not(:disabled) {
     display: none;
   }
 
+  /* רשימת לקוחות בסלולר בסגנון אפליקציה: שם מימין, סטטוס בתג ירוק משמאל, כותרות אותיות */
+  .clients-table thead {
+    display: none;
+  }
+
+  .clients-table .letter-row td {
+    padding: 1rem 0.65rem 0.4rem;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--navy);
+    border-bottom: none;
+    background: transparent;
+  }
+
+  .clients-table .client-status-cell {
+    width: auto;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 8px;
+    background: #e8f6ef;
+    color: #0f7b3a;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
   .clients-table .client-name-cell {
     font-size: 1.1rem;
     font-weight: 600;

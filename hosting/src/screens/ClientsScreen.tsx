@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
@@ -255,23 +255,36 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
               <thead>
                 <tr>
                   <th>שם</th>
+                  <th>סטטוס</th>
                   <th className="hide-on-mobile">ח.פ / עוסק</th>
                   <th className="hide-on-mobile">נוצר בתאריך</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id} className="row-link" onClick={() => onOpen(c)}>
-                    <td className="client-name-cell">
-                      {c.name}
-                      {c.taxId && <span className="task-name-sub" dir="ltr">{c.taxId}</span>}
-                    </td>
-                    <td dir="ltr" className="hide-on-mobile">
-                      {c.taxId}
-                    </td>
-                    <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
-                  </tr>
-                ))}
+                {rows.map((c, i) => {
+                  const letter = c.name.trim().charAt(0);
+                  const prevLetter = i > 0 ? rows[i - 1].name.trim().charAt(0) : null;
+                  return (
+                    <Fragment key={c.id}>
+                      {letter !== prevLetter && (
+                        <tr className="letter-row">
+                          <td colSpan={4}>{letter}</td>
+                        </tr>
+                      )}
+                      <tr className="row-link" onClick={() => onOpen(c)}>
+                        <td className="client-name-cell">
+                          {c.name}
+                          {c.taxId && <span className="task-name-sub" dir="ltr">{c.taxId}</span>}
+                        </td>
+                        <td className="client-status-cell">{c.status ? <span className="status-pill">{c.status}</span> : null}</td>
+                        <td dir="ltr" className="hide-on-mobile">
+                          {c.taxId}
+                        </td>
+                        <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
+                      </tr>
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           );
