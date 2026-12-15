@@ -13,6 +13,7 @@ import type {
 } from "../types";
 import {
   FormFooter,
+  RenewalCard,
   Status,
   emptyToNull,
   formatDate,
@@ -315,6 +316,17 @@ function ClientDetail({
           }
         </Status>
       </section>
+
+      {(lomdas.data?.length ?? 0) > 0 && (
+        <RenewalCard<{ renewed: number }>
+          title="חידוש כל הלומדות של הלקוח"
+          endpoint={`/clients/${client.id}/renew-lomdas`}
+          onRenewed={(result) => {
+            lomdas.reload();
+            return `${result.renewed} לומדות חודשו.`;
+          }}
+        />
+      )}
 
       <ClientFiles clientId={client.id} />
 

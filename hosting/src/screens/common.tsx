@@ -101,6 +101,66 @@ export function FormFooter({
   );
 }
 
+export type RenewMode = "year" | "calendarYear";
+
+/**
+ * כפתור חידוש רישיון עם בחירת מצב (שנה קדימה מתאריך הסיום הנוכחי, או עד סוף
+ * השנה הקלנדרית), לשימוש גם ברמת לומדה בודדת וגם ברמת כל הלומדות של לקוח.
+ * onRenewed מעדכן את המסך לפי התוצאה ומחזיר את טקסט ההצלחה שיוצג.
+ */
+export function RenewalCard<T>({
+  title = "חידוש רישיון",
+  endpoint,
+  onRenewed,
+}: {
+  title?: string;
+  endpoint: string;
+  onRenewed: (result: T) => string;
+}) {
+  const [mode, setMode] = useState<RenewMode>("year");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  async function renew() {
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await sendJson<T>(endpoint, "POST", { mode });
+      setSuccess(onRenewed(result));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>{title}</h2>
+      <div className="toolbar">
+        <label className="filter">
+          מצב חידוש
+          <select value={mode} onChange={(e) => setMode(e.target.value as RenewMode)}>
+            <option value="year">שנה קדימה מתאריך הסיום הנוכחי</option>
+            <option value="calendarYear">עד סוף השנה הקלנדרית</option>
+          </select>
+        </label>
+        <button type="button" className="secondary" onClick={renew} disabled={busy}>
+          {busy ? "מחדש..." : "חידוש רישיון"}
+        </button>
+      </div>
+      {success && <p className="success">{success}</p>}
+      {error && (
+        <p className="error" role="alert">
+          שגיאה בחידוש: {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** מצב טעינה/שגיאה אחיד לכל טבלה. */
 export function Status<T>({ state, children }: { state: ApiState<T>; children: (data: T) => ReactNode }) {
   if (state.loading) return <p className="muted">טוען...</p>;

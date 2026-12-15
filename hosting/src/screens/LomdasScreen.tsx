@@ -20,6 +20,7 @@ import {
 } from "../types";
 import {
   FormFooter,
+  RenewalCard,
   Status,
   dateInputToIso,
   emptyToNull,
@@ -300,6 +301,13 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
             </button>
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
+          <RenewalCard
+            endpoint={`/lomdas/${l.id}/renew`}
+            onRenewed={(saved: Lomda) => {
+              lomda.mutate(() => saved);
+              return `הרישיון חודש עד ${formatDate(saved.licenseEndDate)}.`;
+            }}
+          />
           <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
           <LomdaFiles lomdaId={l.id} />
           <LomdaTasks lomdaId={l.id} />

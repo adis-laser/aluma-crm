@@ -33,6 +33,25 @@ export function parseDates(body: Body, fields: string[]): Body {
   return out;
 }
 
+export type RenewMode = "year" | "calendarYear";
+
+/**
+ * מחשב תאריכי רישיון חדשים לחידוש לומדה: ההתחלה היא תמיד תאריך הסיום הנוכחי,
+ * והסיום הוא שנה קדימה מאותו תאריך ("year") או עד סוף השנה הקלנדרית ("calendarYear") -
+ * ואם הסיום הנוכחי כבר ב-31.12, מוארך עד סוף השנה שאחריה כדי שהחידוש לא יהיה באורך אפס.
+ */
+export function computeRenewedDates(currentEnd: Date, mode: RenewMode): { start: Date; end: Date } {
+  const start = currentEnd;
+  if (mode === "year") {
+    const end = new Date(start);
+    end.setFullYear(end.getFullYear() + 1);
+    return { start, end };
+  }
+  let end = new Date(start.getFullYear(), 11, 31, 23, 59, 59, 999);
+  if (end <= start) end = new Date(start.getFullYear() + 1, 11, 31, 23, 59, 59, 999);
+  return { start, end };
+}
+
 /** מסיר שדות שאסור לקלינט לכתוב ידנית (מזהה וחותמות זמן מנוהלים בשרת). */
 export function writableFields(body: Body): Body {
   const { id, createdAt, updatedAt, ...rest } = body;

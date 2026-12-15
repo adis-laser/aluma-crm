@@ -7,10 +7,12 @@ import {
   ApiError,
   buildNew,
   buildUpdate,
+  computeRenewedDates,
   findOr404,
   requireFields,
   serialize,
   serializeDocs,
+  type RenewMode,
 } from "./utils";
 
 const DATE_FIELDS = ["licenseStartDate", "licenseEndDate", "openTargetDate", "dealClosedDate"];
@@ -82,6 +84,26 @@ lomdasRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("lomdas", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, DATE_FIELDS));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
+/**
+ * חידוש רישיון הלומדה: ההתחלה היא תאריך הסיום הנוכחי, והסיום - שנה קדימה
+ * (mode: "year") או עד סוף השנה הקלנדרית (mode: "calendarYear").
+ */
+lomdasRouter.post("/:id/renew", async (req, res) => {
+  const snap = await findOr404("lomdas", req.params.id);
+  const mode = req.body?.mode as RenewMode;
+  if (mode !== "year" && mode !== "calendarYear") {
+    throw new ApiError(400, "יש לבחור מצב חידוש: שנה קדימה או שנה קלנדרית.");
+  }
+  const currentEnd = (snap.data()!.licenseEndDate as Timestamp).toDate();
+  const { start, end } = computeRenewedDates(currentEnd, mode);
+  await snap.ref.update({
+    licenseStartDate: Timestamp.fromDate(start),
+    licenseEndDate: Timestamp.fromDate(end),
+    updatedAt: Timestamp.now(),
+  });
+  res.json(serialize({ id: snap.id, ...(await snap.ref.get()).data() }));
 });
 
 /** קבצי הלומדה (למשל הצעת מחיר) - הבייטים כבר הועלו ל-Storage מהדפדפן, כאן רק נרשם המטא-דאטה. */

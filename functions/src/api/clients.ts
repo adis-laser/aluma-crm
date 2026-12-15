@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
+import { Timestamp } from "firebase-admin/firestore";
 import { sendEmail } from "../integrations/email/client";
 import { ensureMorningClient } from "../integrations/morning/sync";
 import type { Client } from "../types/client";
@@ -8,10 +9,12 @@ import {
   ApiError,
   buildNew,
   buildUpdate,
+  computeRenewedDates,
   findOr404,
   requireFields,
   serialize,
   serializeDocs,
+  type RenewMode,
 } from "./utils";
 
 const REQUIRED_FIELDS = ["name", "taxId"];
@@ -82,6 +85,39 @@ clientsRouter.patch("/:id", async (req, res) => {
   const ref = (await findOr404("clients", req.params.id)).ref;
   await ref.update(buildUpdate(req.body ?? {}, []));
   res.json(serialize({ id: ref.id, ...(await ref.get()).data() }));
+});
+
+/**
+ * חידוש רישיון לכל הלומדות של הלקוח בבת אחת, באותו מצב חידוש
+ * (שנה קדימה / שנה קלנדרית) כמו ב-POST /lomdas/:id/renew.
+ */
+clientsRouter.post("/:id/renew-lomdas", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const mode = req.body?.mode as RenewMode;
+  if (mode !== "year" && mode !== "calendarYear") {
+    throw new ApiError(400, "יש לבחור מצב חידוש: שנה קדימה או שנה קלנדרית.");
+  }
+
+  const db = admin.firestore();
+  const lomdasSnap = await db.collection("lomdas").where("clientId", "==", req.params.id).get();
+  if (lomdasSnap.empty) {
+    res.json({ ok: true, renewed: 0 });
+    return;
+  }
+
+  const now = Timestamp.now();
+  const batch = db.batch();
+  for (const doc of lomdasSnap.docs) {
+    const currentEnd = (doc.data().licenseEndDate as Timestamp).toDate();
+    const { start, end } = computeRenewedDates(currentEnd, mode);
+    batch.update(doc.ref, {
+      licenseStartDate: Timestamp.fromDate(start),
+      licenseEndDate: Timestamp.fromDate(end),
+      updatedAt: now,
+    });
+  }
+  await batch.commit();
+  res.json({ ok: true, renewed: lomdasSnap.docs.length });
 });
 
 /**
