@@ -870,11 +870,15 @@ button.danger:hover:not(:disabled) {
     bottom: 0;
     left: 0;
     z-index: 35;
-    height: 4.9rem;
+    height: calc(4.9rem + env(safe-area-inset-bottom));
     justify-content: center;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.45rem 0.5rem 0.5rem;
+    padding: 0.45rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    /* שכבה משלה - כדי שהסרגל לא יזוז כשסרגל הכתובת של הדפדפן נכנס ויוצא בגלילה */
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform;
     background: #fff;
     border-top: 1px solid var(--border);
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
@@ -977,11 +981,13 @@ button.danger:hover:not(:disabled) {
   /* .main .quick-add - ספציפי יותר מהכלל הבסיסי (position: relative), כדי שהכפתור יישאר צף */
   .main .quick-add {
     position: fixed;
-    bottom: 5.9rem;
+    bottom: calc(5.9rem + env(safe-area-inset-bottom));
     left: 1.5rem;
     right: auto;
     margin: 0;
     z-index: 40;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
   }
 
   .quick-add-toggle {
