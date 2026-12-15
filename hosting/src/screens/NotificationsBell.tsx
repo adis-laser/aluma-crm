@@ -98,11 +98,8 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
 
       {open && (
         <div
+          className="notif-panel"
           style={{
-            position: "absolute",
-            top: "calc(100% + 6px)",
-            right: 0,
-            width: "min(340px, 90vw)",
             maxHeight: "60vh",
             overflowY: "auto",
             background: "#fff",

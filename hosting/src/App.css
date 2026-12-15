@@ -453,6 +453,24 @@ button.danger:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* פאנל ההתראות: על מסך רגיל נפתח מתחת לפעמון; בסלולר ברוחב המסך כדי שלא ייחתך */
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(340px, 90vw);
+}
+
+@media (max-width: 860px) {
+  .notif-panel {
+    position: fixed;
+    top: 5.6rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+  }
+}
+
 /* ---------- חיפוש כללי (לידים, לקוחות, לומדות) ---------- */
 
 /* כרטיס מדד לחיץ בדשבורד */
