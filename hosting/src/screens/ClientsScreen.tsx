@@ -66,6 +66,155 @@ export function ClientsScreen({
   return <ClientList onCreate={() => setSelected("new")} onOpen={(c) => setSelected(c)} />;
 }
 
+type MorningField = "name" | "mainPhone" | "contactEmail";
+type MorningRow = {
+  clientId: string;
+  name: string;
+  taxId: string;
+  status: "same" | "different" | "not_found" | "no_taxid";
+  diffs: Array<{ field: MorningField; crm: string; morning: string }>;
+};
+
+const MORNING_FIELD_LABEL: Record<MorningField, string> = {
+  name: "שם",
+  mainPhone: "טלפון",
+  contactEmail: "מייל",
+};
+
+/**
+ * בדיקת התאמה מול מורנינג (לפי ח.פ בלבד). כלום לא מתעדכן אוטומטית:
+ * רק לקוחות ששונים בפרטים מסומנים אוטומטית, ומעדכנים רק את הנבחרים.
+ */
+function MorningCheck({ onApplied }: { onApplied: () => void }) {
+  const [rows, setRows] = useState<MorningRow[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function check() {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const r = await apiFetch<{ rows: MorningRow[] }>("/clients/morning-check");
+      setRows(r.rows);
+      setPicked(new Set());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyPicked() {
+    if (picked.size === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await sendJson<{ applied: number; skipped: string[] }>("/clients/morning-apply", "POST", {
+        clientIds: [...picked],
+      });
+      setMessage(`עודכנו ${r.applied} לקוחות.${r.skipped.length ? ` ${r.skipped.length} לא עודכנו (אין התאמה).` : ""}`);
+      onApplied();
+      await check();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggle(id: string) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const different = rows?.filter((r) => r.status === "different") ?? [];
+  const notFound = rows?.filter((r) => r.status === "not_found") ?? [];
+  const noTaxId = rows?.filter((r) => r.status === "no_taxid") ?? [];
+  const same = rows?.filter((r) => r.status === "same") ?? [];
+
+  return (
+    <div style={{ margin: "0.75rem 0" }}>
+      <div className="toolbar">
+        <button type="button" className="secondary" onClick={check} disabled={busy}>
+          {busy ? "בודק..." : "בדיקת התאמה מול מורנינג"}
+        </button>
+        {picked.size > 0 && (
+          <button type="button" onClick={applyPicked} disabled={busy}>
+            עדכון {picked.size} לקוחות שנבחרו
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          שגיאה: {error}
+        </p>
+      )}
+      {message && <p className="success">{message}</p>}
+      {rows && (
+        <div style={{ fontSize: "0.92em" }}>
+          <p>
+            זהים: {same.length} · שונים (לבדיקה): {different.length} · לא נמצאו במורנינג: {notFound.length} · ללא ח.פ:{" "}
+            {noTaxId.length}
+          </p>
+
+          {different.length > 0 && (
+            <>
+              <h3>שונים - סמן מה לעדכן</h3>
+              {different.map((r) => (
+                <label
+                  key={r.clientId}
+                  style={{ display: "block", border: "1px solid #e3e8e6", borderRadius: 10, padding: "8px 10px", marginBottom: 8 }}
+                >
+                  <input type="checkbox" checked={picked.has(r.clientId)} onChange={() => toggle(r.clientId)} /> {r.name}{" "}
+                  <span dir="ltr" style={{ color: "#777" }}>
+                    ({r.taxId})
+                  </span>
+                  {r.diffs.map((d) => (
+                    <div key={d.field} style={{ marginTop: 4, color: "#555" }}>
+                      {MORNING_FIELD_LABEL[d.field]}: במערכת <b dir="auto">{d.crm || "ריק"}</b> · במורנינג <b dir="auto">{d.morning}</b>
+                    </div>
+                  ))}
+                </label>
+              ))}
+            </>
+          )}
+
+          {notFound.length > 0 && (
+            <>
+              <h3>לא נמצאו במורנינג לפי ח.פ - לבדיקה ידנית</h3>
+              <ul>
+                {notFound.map((r) => (
+                  <li key={r.clientId}>
+                    {r.name} <span dir="ltr">({r.taxId})</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {noTaxId.length > 0 && (
+            <>
+              <h3>ללא ח.פ - לא נבדקו</h3>
+              <ul>
+                {noTaxId.map((r) => (
+                  <li key={r.clientId}>{r.name}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (client: Client) => void }) {
   const clients = useApi<Client[]>("/clients");
   const [search, setSearch] = useState("");
@@ -89,6 +238,7 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
           </button>
         </div>
       </div>
+      <MorningCheck onApplied={() => clients.reload()} />
       <Status state={clients}>
         {(allRows) => {
           const term = search.trim().toLowerCase();

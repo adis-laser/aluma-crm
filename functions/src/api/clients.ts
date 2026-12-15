@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as admin from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { sendEmail } from "../integrations/email/client";
+import { findMorningClientByTaxId, type MorningClientInfo } from "../integrations/morning/client";
 import { ensureMorningClient } from "../integrations/morning/sync";
 import type { Client } from "../types/client";
 import { requireRole } from "./auth";
@@ -26,6 +27,99 @@ clientsRouter.use(requireRole(["admin", "sales"]));
 clientsRouter.get("/", async (_req, res) => {
   const snap = await admin.firestore().collection("clients").get();
   res.json(serializeDocs(snap.docs));
+});
+
+/** מנרמל ערך להשוואה: בלי רווחים מיותרים, באותיות קטנות, וטלפון בלי תווים שאינם ספרות. */
+function normalizeForCompare(value: string | undefined | null, field: "name" | "phone" | "email"): string {
+  const v = (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  return field === "phone" ? v.replace(/\D/g, "") : v;
+}
+
+/** הערכים שמורנינג היא המקור שלהם, ממופים לשדות הלקוח ב-CRM. */
+function morningValues(m: MorningClientInfo): { name: string; mainPhone: string; contactEmail: string } {
+  return {
+    name: (m.name ?? "").trim(),
+    mainPhone: (m.phone || m.mobile || "").trim(),
+    contactEmail: (m.emails?.[0] ?? "").trim(),
+  };
+}
+
+type MorningCheckStatus = "same" | "different" | "not_found" | "no_taxid";
+
+/**
+ * GET /api/clients/morning-check - משווה כל לקוח ב-CRM ללקוח במורנינג לפי ח.פ בלבד.
+ * לא כותב כלום. התוצאה: זהה / שונה (עם הערכים משני הצדדים) / לא נמצא במורנינג / אין ח.פ.
+ */
+clientsRouter.get("/morning-check", async (_req, res) => {
+  const snap = await admin.firestore().collection("clients").get();
+  const rows: Array<{
+    clientId: string;
+    name: string;
+    taxId: string;
+    status: MorningCheckStatus;
+    diffs: Array<{ field: "name" | "mainPhone" | "contactEmail"; crm: string; morning: string }>;
+  }> = [];
+  for (const doc of snap.docs) {
+    const c = doc.data() as Client;
+    const taxId = (c.taxId ?? "").trim();
+    const base = { clientId: doc.id, name: c.name ?? "", taxId };
+    if (!taxId) {
+      rows.push({ ...base, status: "no_taxid", diffs: [] });
+      continue;
+    }
+    const m = await findMorningClientByTaxId(taxId);
+    if (!m) {
+      rows.push({ ...base, status: "not_found", diffs: [] });
+      continue;
+    }
+    const mv = morningValues(m);
+    const diffs: Array<{ field: "name" | "mainPhone" | "contactEmail"; crm: string; morning: string }> = [];
+    if (normalizeForCompare(c.name, "name") !== normalizeForCompare(mv.name, "name") && mv.name) {
+      diffs.push({ field: "name", crm: c.name ?? "", morning: mv.name });
+    }
+    if (normalizeForCompare(c.mainPhone, "phone") !== normalizeForCompare(mv.mainPhone, "phone") && mv.mainPhone) {
+      diffs.push({ field: "mainPhone", crm: c.mainPhone ?? "", morning: mv.mainPhone });
+    }
+    if (normalizeForCompare(c.contactEmail, "email") !== normalizeForCompare(mv.contactEmail, "email") && mv.contactEmail) {
+      diffs.push({ field: "contactEmail", crm: c.contactEmail ?? "", morning: mv.contactEmail });
+    }
+    rows.push({ ...base, status: diffs.length ? "different" : "same", diffs });
+  }
+  res.json({ rows });
+});
+
+/**
+ * POST /api/clients/morning-apply  body: { clientIds: string[] }
+ * מעדכן ב-CRM את הלקוחות שנבחרו בבדיקה, עם הערכים ממורנינג. רק לקוחות עם התאמה מדויקת לפי ח.פ.
+ * לא כותב למורנינג.
+ */
+clientsRouter.post("/morning-apply", async (req, res) => {
+  const ids: unknown = req.body?.clientIds;
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string")) {
+    throw new ApiError(400, "רשימת לקוחות לא תקינה.");
+  }
+  const db = admin.firestore();
+  let applied = 0;
+  const skipped: string[] = [];
+  for (const id of ids as string[]) {
+    const ref = db.collection("clients").doc(id);
+    const snap = await ref.get();
+    const c = snap.data() as Client | undefined;
+    const taxId = (c?.taxId ?? "").trim();
+    const m = c && taxId ? await findMorningClientByTaxId(taxId) : null;
+    if (!m) {
+      skipped.push(id);
+      continue;
+    }
+    const mv = morningValues(m);
+    const update: Record<string, unknown> = { morningClientId: m.id, updatedAt: Timestamp.now() };
+    if (mv.name) update.name = mv.name;
+    if (mv.mainPhone) update.mainPhone = mv.mainPhone;
+    if (mv.contactEmail) update.contactEmail = mv.contactEmail;
+    await ref.update(update);
+    applied++;
+  }
+  res.json({ applied, skipped });
 });
 
 clientsRouter.get("/:id", async (req, res) => {

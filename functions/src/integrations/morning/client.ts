@@ -95,6 +95,26 @@ export async function findClientByTaxId(taxId: string): Promise<string | null> {
   return res.items[0]?.id ?? null;
 }
 
+/** פרטי לקוח כפי שמורנינג מחזירה אותם (רק השדות שאנחנו משווים). */
+export interface MorningClientInfo {
+  id: string;
+  name?: string;
+  taxId?: string;
+  emails?: string[];
+  phone?: string;
+  mobile?: string;
+}
+
+/** מחפש לקוח במורנינג לפי ח.פ בלבד (התאמה מדויקת), ומחזיר את פרטיו או null. */
+export async function findMorningClientByTaxId(taxId: string): Promise<MorningClientInfo | null> {
+  const res = await request<{ items: MorningClientInfo[] }>("/clients/search", "POST", { taxId });
+  const items = res.items ?? [];
+  // התאמה מדויקת לפי ח.פ. אם מורנינג לא החזירה ח.פ בתוצאה, מקבלים רק תוצאה יחידה.
+  const exact = items.find((c) => (c.taxId ?? "").trim() === taxId.trim());
+  if (exact) return exact;
+  return items.length === 1 && !items[0].taxId ? items[0] : null;
+}
+
 /**
  * יוצר לקוח חדש במורנינג ומחזיר את מזהה הלקוח.
  * send=false: מורנינג לא שולחת מייל ללקוח כשמשייכים אליו מסמך (ברירת המחדל היא שליחה אם יש מייל).
