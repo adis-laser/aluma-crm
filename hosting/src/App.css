@@ -996,11 +996,13 @@ button.danger:hover:not(:disabled) {
     box-shadow: 0 6px 18px rgba(15, 123, 58, 0.35);
   }
 
-  .quick-add-menu {
+  /* התפריט נפתח מעל הכפתור, מיושר לשמאל. .main .quick-add - ספציפי יותר מהכלל הבסיסי שדורס את המיקום */
+  .main .quick-add .quick-add-menu {
     top: auto;
     bottom: calc(100% + 0.5rem);
     right: auto;
     left: 0;
+    min-width: 11rem;
   }
 }
 
