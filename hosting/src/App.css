@@ -607,7 +607,7 @@ button.danger:hover:not(:disabled) {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(10, 15, 30, 0.4);
+    background: rgba(10, 15, 30, 0.18);
     z-index: 20;
   }
 
