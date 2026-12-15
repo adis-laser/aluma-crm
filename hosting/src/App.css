@@ -1229,6 +1229,16 @@ th {
   font-size: 0.8rem;
 }
 
+/* במסך צר הטקסט בתאים נשבר לשורות חדשות, כדי שהטבלה לא תחרוג מהמסך */
+@media (max-width: 640px) {
+  th,
+  td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 0.5rem 0.4rem;
+  }
+}
+
 table tr.row-link {
   cursor: pointer;
 }
