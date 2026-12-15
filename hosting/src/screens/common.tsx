@@ -112,12 +112,17 @@ export function RenewalCard<T>({
   title = "חידוש רישיון",
   endpoint,
   onRenewed,
+  allowManual = false,
 }: {
   title?: string;
   endpoint: string;
   onRenewed: (result: T) => string;
+  /** מאפשר הזנת תאריכי תחילה וסיום ידנית (ללומדה בודדת בלבד). */
+  allowManual?: boolean;
 }) {
-  const [mode, setMode] = useState<RenewMode>("year");
+  const [mode, setMode] = useState<RenewMode | "manual">("year");
+  const [manualStart, setManualStart] = useState("");
+  const [manualEnd, setManualEnd] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -127,7 +132,11 @@ export function RenewalCard<T>({
     setError(null);
     setSuccess(null);
     try {
-      const result = await sendJson<T>(endpoint, "POST", { mode });
+      const body =
+        mode === "manual"
+          ? { mode, licenseStartDate: dateInputToIso(manualStart), licenseEndDate: dateInputToIso(manualEnd) }
+          : { mode };
+      const result = await sendJson<T>(endpoint, "POST", body);
       setSuccess(onRenewed(result));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -142,13 +151,31 @@ export function RenewalCard<T>({
       <div className="toolbar">
         <label className="filter">
           מצב חידוש
-          <select value={mode} onChange={(e) => setMode(e.target.value as RenewMode)}>
+          <select value={mode} onChange={(e) => setMode(e.target.value as RenewMode | "manual")}>
             <option value="year">שנה קדימה מתאריך הסיום הנוכחי</option>
             <option value="calendarYear">עד סוף השנה הקלנדרית</option>
+            {allowManual && <option value="manual">הזנת תאריכים ידנית</option>}
           </select>
         </label>
-        <button type="button" className="secondary" onClick={renew} disabled={busy}>
-          {busy ? "מחדש..." : "חידוש רישיון"}
+        {mode === "manual" && (
+          <>
+            <label className="filter">
+              תחילת רישיון
+              <input type="date" value={manualStart} onChange={(e) => setManualStart(e.target.value)} />
+            </label>
+            <label className="filter">
+              סיום רישיון
+              <input type="date" value={manualEnd} onChange={(e) => setManualEnd(e.target.value)} />
+            </label>
+          </>
+        )}
+        <button
+          type="button"
+          className="secondary"
+          onClick={renew}
+          disabled={busy || (mode === "manual" && (!manualStart || !manualEnd))}
+        >
+          {busy ? "מחדש..." : mode === "manual" ? "שמירת תאריכים" : "חידוש רישיון"}
         </button>
       </div>
       {success && <p className="success">{success}</p>}

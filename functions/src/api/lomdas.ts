@@ -92,12 +92,24 @@ lomdasRouter.patch("/:id", async (req, res) => {
  */
 lomdasRouter.post("/:id/renew", async (req, res) => {
   const snap = await findOr404("lomdas", req.params.id);
-  const mode = req.body?.mode as RenewMode;
-  if (mode !== "year" && mode !== "calendarYear") {
-    throw new ApiError(400, "יש לבחור מצב חידוש: שנה קדימה או שנה קלנדרית.");
+  const mode = req.body?.mode as RenewMode | "manual";
+  let start: Date;
+  let end: Date;
+  if (mode === "manual") {
+    // תאריכים שהוזנו ידנית: תחילת רישיון וסוף רישיון
+    start = new Date(req.body?.licenseStartDate);
+    end = new Date(req.body?.licenseEndDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      throw new ApiError(400, "יש להזין תאריך תחילה וסיום תקינים.");
+    }
+    if (end <= start) throw new ApiError(400, "תאריך הסיום חייב להיות אחרי תאריך התחילה.");
+  } else {
+    if (mode !== "year" && mode !== "calendarYear") {
+      throw new ApiError(400, "יש לבחור מצב חידוש: שנה קדימה, שנה קלנדרית או תאריך ידני.");
+    }
+    const currentEnd = (snap.data()!.licenseEndDate as Timestamp).toDate();
+    ({ start, end } = computeRenewedDates(currentEnd, mode));
   }
-  const currentEnd = (snap.data()!.licenseEndDate as Timestamp).toDate();
-  const { start, end } = computeRenewedDates(currentEnd, mode);
   await snap.ref.update({
     licenseStartDate: Timestamp.fromDate(start),
     licenseEndDate: Timestamp.fromDate(end),

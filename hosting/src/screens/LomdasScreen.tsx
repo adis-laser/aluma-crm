@@ -325,6 +325,7 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
           <RenewalCard
+            allowManual
             endpoint={`/lomdas/${l.id}/renew`}
             onRenewed={(saved: Lomda) => {
               lomda.mutate(() => saved);
