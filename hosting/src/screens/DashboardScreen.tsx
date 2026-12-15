@@ -300,7 +300,7 @@ function MetricIcon({ tone }: { tone: Tone }) {
 
 /** כפתור הוספה מהירה: בחירה בין ליד חדש ללקוח חדש. */
 /** כפתור "+" הירוק להוספה מהירה - מוצג בכל המסכים (מורכב ב-App). */
-export function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => void }) {
+export function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client" | "lomda") => void }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -336,6 +336,15 @@ export function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => 
             }}
           >
             לקוח חדש
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onAdd("lomda");
+            }}
+          >
+            לומדה חדשה
           </button>
         </div>
       )}

@@ -225,7 +225,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   // לקוח שעבורו נפתח טופס "לומדה חדשה" מתוך מסך הלקוח
   const [createLomdaForClientId, setCreateLomdaForClientId] = useState<string | null>(null);
   // יצירה מהירה מהדשבורד: "ליד חדש" או "לקוח חדש"
-  const [quickAdd, setQuickAdd] = useState<"lead" | "client" | null>(null);
+  const [quickAdd, setQuickAdd] = useState<"lead" | "client" | "lomda" | null>(null);
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
@@ -285,9 +285,10 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
     setView("lomdas");
   }
 
-  function quickAddFromDashboard(kind: "lead" | "client") {
+  function quickAddFromDashboard(kind: "lead" | "client" | "lomda") {
     setQuickAdd(kind);
-    setView(kind === "lead" ? "leads" : "clients");
+    setLomdaId(null);
+    setView(kind === "lead" ? "leads" : kind === "client" ? "clients" : "lomdas");
   }
 
   return (
@@ -409,6 +410,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             createForClientId={createLomdaForClientId}
             onCreateHandled={() => setCreateLomdaForClientId(null)}
             preset={lomdaPreset}
+            startNew={quickAdd === "lomda"}
+            onStartNewHandled={() => setQuickAdd(null)}
           />
         )}
         {view === "tasks" && <TasksScreen onOpenLomda={openLomda} />}

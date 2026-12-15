@@ -68,12 +68,17 @@ export function LomdasScreen({
   createForClientId,
   onCreateHandled,
   preset,
+  startNew,
+  onStartNewHandled,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   createForClientId?: string | null;
   onCreateHandled?: () => void;
   preset?: LomdaPreset | null;
+  /** פתיחת טופס "לומדה חדשה" מכפתור ה-"+" הירוק. */
+  startNew?: boolean;
+  onStartNewHandled?: () => void;
 }) {
   const clients = useApi<Client[]>("/clients");
   const [creating, setCreating] = useState(false);
@@ -86,6 +91,13 @@ export function LomdasScreen({
       onCreateHandled?.();
     }
   }, [createForClientId, onCreateHandled]);
+
+  useEffect(() => {
+    if (startNew) {
+      setCreating(true);
+      onStartNewHandled?.();
+    }
+  }, [startNew, onStartNewHandled]);
 
   return (
     <Status state={clients}>
@@ -112,7 +124,6 @@ export function LomdasScreen({
         return (
           <LomdaList
             clients={clientRows}
-            onCreate={() => setCreating(true)}
             onOpen={onSelect}
             preset={preset ?? null}
           />
@@ -124,13 +135,11 @@ export function LomdasScreen({
 
 function LomdaList({
   clients,
-  onCreate,
   onOpen,
   preset,
 }: {
   clients: Client[];
   preset: LomdaPreset | null;
-  onCreate: () => void;
   onOpen: (id: string) => void;
 }) {
   const lomdas = useApi<Lomda[]>("/lomdas");
@@ -159,9 +168,6 @@ function LomdaList({
               placeholder="לקוח או סוג לומדה..."
             />
           </label>
-          <button type="button" onClick={onCreate}>
-            לומדה חדשה
-          </button>
         </div>
       </div>
       <Status state={lomdas}>
