@@ -137,6 +137,9 @@ const TABS: { view: View; label: string; icon: () => ReactElement }[] = [
   { view: "resources", label: "חומרי עזר", icon: IconResources },
 ];
 
+/** הלשוניות שמופיעות בסרגל התחתון בסלולר (השאר בתפריט המגירה). */
+const BOTTOM_NAV_VIEWS: View[] = ["dashboard", "leads", "clients", "lomdas"];
+
 // לשונית ניהול משתמשים - מוצגת רק לאדמין
 const USERS_TAB: { view: View; label: string; icon: () => ReactElement } = {
   view: "users",
@@ -287,6 +290,22 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
           </button>
         </div>
       </aside>
+
+      {/* סרגל ניווט תחתון בסלולר - ארבע הלשוניות המרכזיות. שאר המסכים בתפריט המגירה. */}
+      <nav className="bottom-nav" aria-label="ניווט ראשי">
+        {TABS.filter((t) => BOTTOM_NAV_VIEWS.includes(t.view)).map((t) => (
+          <button
+            key={t.view}
+            type="button"
+            className={"bottom-nav-item" + (view === t.view ? " active" : "")}
+            aria-current={view === t.view ? "page" : undefined}
+            onClick={() => changeView(t.view)}
+          >
+            <t.icon />
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
 
       <main className="main">
         <div className="topbar">
