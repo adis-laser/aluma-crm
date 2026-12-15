@@ -455,6 +455,19 @@ button.danger:hover:not(:disabled) {
 
 /* ---------- חיפוש כללי (לידים, לקוחות, לומדות) ---------- */
 
+/* כרטיס מדד לחיץ בדשבורד */
+.metric-link {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.metric-link:hover,
+.metric-link:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  outline: none;
+}
+
 .global-search {
   position: relative;
   flex: 1;

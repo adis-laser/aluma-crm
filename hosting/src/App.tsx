@@ -11,9 +11,9 @@ import { auth } from "./firebase";
 import type { Client, Lead, Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
 import { GlobalSearch } from "./screens/GlobalSearch";
-import { DashboardScreen } from "./screens/DashboardScreen";
+import { DashboardScreen, type MetricTarget } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
-import { LomdasScreen } from "./screens/LomdasScreen";
+import { LomdasScreen, type LomdaPreset } from "./screens/LomdasScreen";
 import { NotificationsBell } from "./screens/NotificationsBell";
 import { SalesResourcesScreen } from "./screens/SalesResourcesScreen";
 import { TasksScreen } from "./screens/TasksScreen";
@@ -219,6 +219,9 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   const [openLead, setOpenLead] = useState<Lead | null>(null);
   // לקוח שנפתח מתוך החיפוש הכללי - נטען בלשונית הלקוחות
   const [openClient, setOpenClient] = useState<Client | null>(null);
+  // סינון ראשוני שמגיע מכרטיסי המדדים בדשבורד
+  const [leadPreset, setLeadPreset] = useState<string | null>(null);
+  const [lomdaPreset, setLomdaPreset] = useState<LomdaPreset | null>(null);
   // לקוח שעבורו נפתח טופס "לומדה חדשה" מתוך מסך הלקוח
   const [createLomdaForClientId, setCreateLomdaForClientId] = useState<string | null>(null);
   // יצירה מהירה מהדשבורד: "ליד חדש" או "לקוח חדש"
@@ -226,6 +229,23 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   // תפריט הניווט בצד - פתוח כברירת מחדל רק במסכים רחבים (נסגר אוטומטית במובייל)
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const tabs = role === "admin" ? [...TABS, USERS_TAB] : TABS;
+
+  // כרטיס מדד בדשבורד: "לידים חדשים" פותח לידים בסטטוס ליד חדש, והשאר פותחים לומדות מסוננות
+  function openFromMetric(target: MetricTarget) {
+    setLomdaId(null);
+    setOpenLead(null);
+    setOpenClient(null);
+    setCreateLomdaForClientId(null);
+    setQuickAdd(null);
+    setSidebarOpen(false);
+    if (target === "newLeads") {
+      setLeadPreset("ליד חדש");
+      setView("leads");
+    } else {
+      setLomdaPreset(target);
+      setView("lomdas");
+    }
+  }
 
   function openClientFromSearch(client: Client) {
     setLomdaId(null);
@@ -239,6 +259,8 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
     setLomdaId(null);
     setOpenLead(null);
     setOpenClient(null);
+    setLeadPreset(null);
+    setLomdaPreset(null);
     setCreateLomdaForClientId(null);
     setQuickAdd(null);
     setView(next);
@@ -357,6 +379,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             onOpenLead={openLeadFromDashboard}
             onQuickAdd={quickAddFromDashboard}
             onOpenLomda={openLomda}
+            onMetricOpen={openFromMetric}
           />
         )}
         {view === "leads" && (
@@ -365,6 +388,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             onLeadOpened={() => setOpenLead(null)}
             startNew={quickAdd === "lead"}
             onStartNewHandled={() => setQuickAdd(null)}
+            presetStatus={leadPreset}
           />
         )}
         {view === "clients" && (
@@ -383,6 +407,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             onSelect={setLomdaId}
             createForClientId={createLomdaForClientId}
             onCreateHandled={() => setCreateLomdaForClientId(null)}
+            preset={lomdaPreset}
           />
         )}
         {view === "tasks" && <TasksScreen onOpenLomda={openLomda} />}

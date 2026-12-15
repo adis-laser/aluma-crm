@@ -53,16 +53,27 @@ function LomdaStatusBadge({ status }: { status: string }) {
 }
 
 /** לומדות: רשימה, יצירה ומסך פרטי לומדה. הלומדה הנבחרת נשמרת ב-App כדי שאפשר לפתוח אותה מלקוח. */
+/** סינון מוגדר מראש שמגיע מכרטיס מדד בדשבורד. */
+export type LomdaPreset = "openThisMonth" | "active" | "endingThisMonth";
+
+const PRESET_LABEL: Record<LomdaPreset, string> = {
+  openThisMonth: "לומדות לפתוח החודש",
+  active: "לומדות פעילות",
+  endingThisMonth: "רישיונות מסתיימים החודש",
+};
+
 export function LomdasScreen({
   selectedId,
   onSelect,
   createForClientId,
   onCreateHandled,
+  preset,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   createForClientId?: string | null;
   onCreateHandled?: () => void;
+  preset?: LomdaPreset | null;
 }) {
   const clients = useApi<Client[]>("/clients");
   const [creating, setCreating] = useState(false);
@@ -98,7 +109,14 @@ export function LomdasScreen({
             />
           );
         }
-        return <LomdaList clients={clientRows} onCreate={() => setCreating(true)} onOpen={onSelect} />;
+        return (
+          <LomdaList
+            clients={clientRows}
+            onCreate={() => setCreating(true)}
+            onOpen={onSelect}
+            preset={preset ?? null}
+          />
+        );
       }}
     </Status>
   );
@@ -108,8 +126,10 @@ function LomdaList({
   clients,
   onCreate,
   onOpen,
+  preset,
 }: {
   clients: Client[];
+  preset: LomdaPreset | null;
   onCreate: () => void;
   onOpen: (id: string) => void;
 }) {
@@ -118,7 +138,10 @@ function LomdaList({
     id ? clients.find((c) => c.id === id)?.name ?? "—" : "תבנית (ללא לקוח)";
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [endingThisMonth, setEndingThisMonth] = useState(false);
+  const [endingThisMonth, setEndingThisMonth] = useState(preset === "endingThisMonth");
+  const [quick, setQuick] = useState<LomdaPreset | null>(
+    preset === "active" || preset === "openThisMonth" ? preset : null
+  );
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -154,6 +177,14 @@ function LomdaList({
               )
             : allRows;
           if (typeFilter) rows = rows.filter((l) => l.type === typeFilter);
+          if (quick === "active") rows = rows.filter((l) => l.status === "פעיל");
+          if (quick === "openThisMonth") {
+            const now = new Date();
+            rows = rows.filter((l) => {
+              const d = l.openTargetDate ? new Date(l.openTargetDate) : null;
+              return !!d && !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            });
+          }
           if (endingThisMonth) {
             const now = new Date();
             const windowStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -169,6 +200,23 @@ function LomdaList({
           }
           return (
             <>
+              {(quick || endingThisMonth) && (
+                <div className="toolbar">
+                  <span className="status-pill">
+                    מסנן: {quick ? PRESET_LABEL[quick] : PRESET_LABEL.endingThisMonth}
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setQuick(null);
+                      setEndingThisMonth(false);
+                    }}
+                  >
+                    ביטול הסינון
+                  </button>
+                </div>
+              )}
               <div className="toolbar lomda-filters">
                 <label className="filter">
                   סוג לומדה

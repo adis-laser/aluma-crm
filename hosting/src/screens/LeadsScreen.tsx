@@ -112,13 +112,16 @@ export function LeadsScreen({
   onLeadOpened,
   startNew,
   onStartNewHandled,
+  presetStatus,
 }: {
   openLead?: Lead | null;
   onLeadOpened?: () => void;
   startNew?: boolean;
   onStartNewHandled?: () => void;
+  /** סטטוס לסינון ראשוני, למשל כשפותחים מכרטיס "לידים חדשים החודש". */
+  presetStatus?: string | null;
 } = {}) {
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(presetStatus ?? "");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Lead | "new" | null>(null);
 

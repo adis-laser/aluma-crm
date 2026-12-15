@@ -339,9 +339,29 @@ function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => void })
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: number | undefined; tone: Tone }) {
+/** לאן פותחים מכרטיס מדד: לידים חדשים, או סינון בלשונית הלומדות. */
+export type MetricTarget = "newLeads" | "openThisMonth" | "active" | "endingThisMonth";
+
+function Metric({
+  label,
+  value,
+  tone,
+  onOpen,
+}: {
+  label: string;
+  value: number | undefined;
+  tone: Tone;
+  onOpen?: () => void;
+}) {
   return (
-    <div className={"card metric tone-" + tone}>
+    <div
+      className={"card metric tone-" + tone + (onOpen ? " metric-link" : "")}
+      role={onOpen ? "button" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+      onClick={onOpen}
+      onKeyDown={onOpen ? (e) => (e.key === "Enter" || e.key === " ") && onOpen() : undefined}
+      aria-label={onOpen ? `${label}: ${value ?? "—"} - לחיצה לפירוט` : undefined}
+    >
       <span className="metric-icon">
         <MetricIcon tone={tone} />
       </span>
@@ -357,9 +377,11 @@ export function DashboardScreen({
   onOpenLead,
   onQuickAdd,
   onOpenLomda,
+  onMetricOpen,
 }: {
   onOpenLead?: (lead: Lead) => void;
   onQuickAdd?: (kind: "lead" | "client") => void;
+  onMetricOpen?: (target: MetricTarget) => void;
   onOpenLomda?: (lomdaId: string) => void;
 } = {}) {
   const summary = useApi<DashboardSummary>("/dashboard");
@@ -377,10 +399,30 @@ export function DashboardScreen({
         <Status state={summary}>
           {(s) => (
             <>
-              <Metric label="לידים חדשים החודש" tone="blue" value={s.newLeads.count} />
-              <Metric label="לומדות לפתוח החודש" tone="orange" value={s.lomdasToOpenThisMonth} />
-              <Metric label="לומדות פעילות" tone="green" value={s.activeLomdas} />
-              <Metric label="רישיונות מסתיימים החודש" tone="pink" value={s.licensesEndingThisMonth} />
+              <Metric
+                label="לידים חדשים החודש"
+                tone="blue"
+                value={s.newLeads.count}
+                onOpen={onMetricOpen ? () => onMetricOpen("newLeads") : undefined}
+              />
+              <Metric
+                label="לומדות לפתוח החודש"
+                tone="orange"
+                value={s.lomdasToOpenThisMonth}
+                onOpen={onMetricOpen ? () => onMetricOpen("openThisMonth") : undefined}
+              />
+              <Metric
+                label="לומדות פעילות"
+                tone="green"
+                value={s.activeLomdas}
+                onOpen={onMetricOpen ? () => onMetricOpen("active") : undefined}
+              />
+              <Metric
+                label="רישיונות מסתיימים החודש"
+                tone="pink"
+                value={s.licensesEndingThisMonth}
+                onOpen={onMetricOpen ? () => onMetricOpen("endingThisMonth") : undefined}
+              />
             </>
           )}
         </Status>
