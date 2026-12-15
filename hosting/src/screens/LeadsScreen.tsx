@@ -175,9 +175,6 @@ export function LeadsScreen({
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => setEditing("new")}>
-            ליד חדש
-          </button>
         </div>
       </div>
       <LeadTable filter={filter} search={search} onOpen={(lead) => setEditing(lead)} />
