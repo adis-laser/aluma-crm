@@ -26,6 +26,7 @@ function formatDateTime(iso?: string | null): string {
 const LEAD_STATUS_BADGE: Record<string, string> = {
   "ליד חדש": "badge-neutral",
   "ממתין לפגישה/פולואפ": "badge-warning",
+  "נשלחה דוגמא": "badge-teal",
   "נשלחה הצעת מחיר": "badge-purple",
   "הומר ללקוח קבוע": "badge-success",
   "קר / לא רלוונטי": "badge-danger",
