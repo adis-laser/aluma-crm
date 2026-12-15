@@ -455,10 +455,25 @@ button.danger:hover:not(:disabled) {
 
 /* כפתור חזרה מעל תוכן כל מסך */
 .back-button {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.35rem;
-  margin: 0.25rem 0 0.6rem;
+  width: 100%;
+  min-height: 2.5rem;
+  margin: 0.25rem 0 0.4rem;
+  padding: 0.4rem 0.25rem;
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+}
+
+/* בלי רקע גם ב-hover/פעיל (כללי button.secondary דורס אחרת) */
+button.back-button,
+button.back-button:hover:not(:disabled),
+button.back-button:active:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
 }
 
 /* פאנל ההתראות: על מסך רגיל נפתח מתחת לפעמון; בסלולר ברוחב המסך כדי שלא ייחתך */
