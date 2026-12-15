@@ -11,7 +11,7 @@ import { auth } from "./firebase";
 import type { Client, Lead, Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
 import { GlobalSearch } from "./screens/GlobalSearch";
-import { DashboardScreen, type MetricTarget } from "./screens/DashboardScreen";
+import { DashboardScreen, QuickAddButton, type MetricTarget } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
 import { LomdasScreen, type LomdaPreset } from "./screens/LomdasScreen";
 import { NotificationsBell } from "./screens/NotificationsBell";
@@ -374,10 +374,11 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             <IconRefresh />
           </button>
         </div>
+        {/* כפתור "+" להוספה מהירה - זמין בכל המסכים */}
+        <QuickAddButton onAdd={quickAddFromDashboard} />
         {view === "dashboard" && (
           <DashboardScreen
             onOpenLead={openLeadFromDashboard}
-            onQuickAdd={quickAddFromDashboard}
             onOpenLomda={openLomda}
             onMetricOpen={openFromMetric}
           />

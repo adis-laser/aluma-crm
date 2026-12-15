@@ -299,7 +299,8 @@ function MetricIcon({ tone }: { tone: Tone }) {
 }
 
 /** כפתור הוספה מהירה: בחירה בין ליד חדש ללקוח חדש. */
-function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => void }) {
+/** כפתור "+" הירוק להוספה מהירה - מוצג בכל המסכים (מורכב ב-App). */
+export function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => void }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -375,12 +376,10 @@ function Metric({
 
 export function DashboardScreen({
   onOpenLead,
-  onQuickAdd,
   onOpenLomda,
   onMetricOpen,
 }: {
   onOpenLead?: (lead: Lead) => void;
-  onQuickAdd?: (kind: "lead" | "client") => void;
   onMetricOpen?: (target: MetricTarget) => void;
   onOpenLomda?: (lomdaId: string) => void;
 } = {}) {
@@ -394,7 +393,6 @@ export function DashboardScreen({
 
   return (
     <>
-      {onQuickAdd && <QuickAddButton onAdd={onQuickAdd} />}
       <section className="metrics">
         <Status state={summary}>
           {(s) => (
