@@ -3,11 +3,14 @@ import * as admin from "firebase-admin";
 import {
   appUrl,
   buildAuthUrl,
+  canSendFromScope,
   exchangeCode,
   profileEmail,
+  sendReply,
   syncAccount,
 } from "../integrations/gmail/gmail";
 import { requireRole } from "./auth";
+import { ApiError } from "./utils";
 
 /** חיבור Gmail אישי לכל משתמש: /api/gmail/connect, /callback, /status, /sync, /disconnect. */
 export const gmailRouter = Router();
@@ -45,6 +48,7 @@ gmailRouter.get("/callback", async (req, res) => {
         email,
         refreshToken,
         connectedAt: admin.firestore.Timestamp.now(),
+        scope: tokens.scope || existing.data()?.scope || "",
         lastError: null,
       },
       { merge: true }
@@ -78,11 +82,13 @@ gmailRouter.get("/status", async (req, res) => {
   }
   const data = snap.data() as {
     email: string;
+    scope?: string;
     lastSyncAt?: admin.firestore.Timestamp | null;
     lastError?: string | null;
   };
   res.json({
     connected: true,
+    canSend: canSendFromScope(data.scope),
     email: data.email,
     lastSyncAt: data.lastSyncAt ? data.lastSyncAt.toDate().toISOString() : null,
     lastError: data.lastError ?? null,
@@ -93,6 +99,17 @@ gmailRouter.get("/status", async (req, res) => {
 gmailRouter.post("/sync", async (req, res) => {
   const result = await syncAccount(req.authedUser!.uid);
   res.json({ ok: true, ...result });
+});
+
+/** POST /api/gmail/reply - שולח תשובה למייל של ליד מתוך חשבון המשתמש המחובר. */
+gmailRouter.post("/reply", async (req, res) => {
+  const { leadId, emailId, body } = req.body ?? {};
+  if (typeof leadId !== "string" || typeof emailId !== "string" || typeof body !== "string" || !body.trim()) {
+    throw new ApiError(400, "חסרים פרטים לשליחת התשובה.");
+  }
+  if (body.length > 10000) throw new ApiError(400, "התשובה ארוכה מדי.");
+  const result = await sendReply(req.authedUser!.uid, leadId, emailId, body.trim());
+  res.status(201).json({ ok: true, ...result });
 });
 
 /** DELETE /api/gmail/disconnect - מנתק את חשבון ה-Gmail של המשתמש (מוחק את ה-refresh token אצלנו). */

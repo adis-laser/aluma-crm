@@ -10,7 +10,8 @@ import { ApiError } from "../../api/utils";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+export const GMAIL_SCOPE = `https://www.googleapis.com/auth/gmail.readonly ${SEND_SCOPE}`;
 
 const ADDRESS_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const INITIAL_WINDOW_DAYS = 30;
@@ -51,6 +52,7 @@ export function buildAuthUrl(state: string): string {
 interface TokenResponse {
   access_token?: string;
   refresh_token?: string;
+  scope?: string;
   error?: string;
   error_description?: string;
 }
@@ -72,7 +74,9 @@ async function postToken(body: Record<string, string>): Promise<TokenResponse> {
 }
 
 /** מחליף קוד הרשאה ב-tokens. מחזיר refresh_token רק כשהמשתמש אישר לראשונה (prompt=consent מבטיח את זה). */
-export async function exchangeCode(code: string): Promise<{ accessToken: string; refreshToken: string | null }> {
+export async function exchangeCode(
+  code: string
+): Promise<{ accessToken: string; refreshToken: string | null; scope: string }> {
   const { id, secret } = clientCredentials();
   const json = await postToken({
     code,
@@ -81,7 +85,11 @@ export async function exchangeCode(code: string): Promise<{ accessToken: string;
     redirect_uri: redirectUri(),
     grant_type: "authorization_code",
   });
-  return { accessToken: json.access_token as string, refreshToken: json.refresh_token ?? null };
+  return {
+    accessToken: json.access_token as string,
+    refreshToken: json.refresh_token ?? null,
+    scope: json.scope ?? "",
+  };
 }
 
 async function accessTokenFor(refreshToken: string): Promise<string> {
@@ -183,7 +191,7 @@ async function listMessageIds(accessToken: string, query: string): Promise<strin
 
 async function messageMeta(accessToken: string, id: string): Promise<MessageMeta> {
   const params = new URLSearchParams({ format: "metadata" });
-  for (const h of ["From", "To", "Cc", "Bcc", "Subject", "Date"]) params.append("metadataHeaders", h);
+  for (const h of ["From", "To", "Cc", "Bcc", "Subject", "Date", "Message-ID"]) params.append("metadataHeaders", h);
   return gmailGet<MessageMeta>(accessToken, `/messages/${id}?${params.toString()}`);
 }
 
@@ -266,6 +274,7 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
       cc,
       date: meta.internalDate ? new Date(Number(meta.internalDate)).toISOString() : null,
       snippet: meta.snippet ?? "",
+      messageId: headerValue(meta, "Message-ID") || null,
       direction,
       accountEmail,
       createdAt: admin.firestore.Timestamp.now(),
@@ -309,4 +318,102 @@ export async function syncAllAccounts(): Promise<void> {
       await doc.ref.update({ lastError: err instanceof Error ? err.message : String(err) }).catch(() => undefined);
     }
   }
+}
+
+/** האם חשבון מחובר עם הרשאת שליחה (חיבורים ישנים שאושרו לפני השינוי לא יכולים לשלוח). */
+export function canSendFromScope(scope: string | undefined): boolean {
+  return String(scope ?? "").includes(SEND_SCOPE);
+}
+
+function encodeHeaderValue(value: string): string {
+  return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+}
+
+/**
+ * שולח תשובה למייל של ליד מתוך חשבון המשתמש המחובר, בתוך אותו שרשור.
+ * התשובה נשמרת בליד כמייל יוצא.
+ */
+export async function sendReply(
+  uid: string,
+  leadId: string,
+  emailId: string,
+  body: string
+): Promise<{ id: string }> {
+  const db = admin.firestore();
+  const accountSnap = await db.collection("gmailAccounts").doc(uid).get();
+  if (!accountSnap.exists) throw new ApiError(400, "חשבון Gmail לא מחובר.");
+  const account = accountSnap.data() as { email: string; refreshToken: string; scope?: string };
+  if (!canSendFromScope(account.scope)) {
+    throw new ApiError(400, "צריך לחבר מחדש את חשבון Gmail כדי לאפשר שליחה.");
+  }
+  const accountEmail = account.email.toLowerCase();
+
+  const emailSnap = await db.collection("leads").doc(leadId).collection("emails").doc(emailId).get();
+  if (!emailSnap.exists) throw new ApiError(404, "המייל לא נמצא.");
+  const original = emailSnap.data() as {
+    subject: string;
+    from: string;
+    to: string;
+    direction: "sent" | "received";
+    threadId: string | null;
+    gmailId: string | null;
+    messageId?: string | null;
+    accountEmail: string | null;
+  };
+
+  const recipient = addressesIn(original.direction === "sent" ? original.to : original.from)[0];
+  if (!recipient) throw new ApiError(400, "לא נמצאה כתובת נמען למייל.");
+
+  const accessToken = await accessTokenFor(account.refreshToken);
+  let messageId = original.messageId ?? null;
+  if (!messageId && original.gmailId) {
+    messageId = headerValue(await messageMeta(accessToken, original.gmailId), "Message-ID") || null;
+  }
+
+  const cleanSubject = (original.subject ?? "").trim();
+  const subject = /^re:/i.test(cleanSubject) ? cleanSubject : `Re: ${cleanSubject}`;
+  const headers = [
+    `To: ${recipient}`,
+    `Subject: ${encodeHeaderValue(subject)}`,
+    "MIME-Version: 1.0",
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+  ];
+  if (messageId) headers.push(`In-Reply-To: ${messageId}`, `References: ${messageId}`);
+  const encodedBody = Buffer.from(body, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n");
+  const raw = Buffer.from(`${headers.join("\r\n")}\r\n\r\n${encodedBody}`, "utf8").toString("base64url");
+
+  // שרשור Gmail תקף רק בחשבון שבו המייל נמצא.
+  const threadId = original.accountEmail === accountEmail ? original.threadId ?? undefined : undefined;
+  const res = await fetch(`${GMAIL_API}/messages/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw, threadId }),
+  });
+  const json = (await res.json().catch(() => null)) as { id?: string; threadId?: string } | null;
+  if (!res.ok || !json?.id) {
+    throw new ApiError(
+      res.status === 403 ? 400 : 502,
+      res.status === 403 ? "צריך לחבר מחדש את חשבון Gmail כדי לאפשר שליחה." : "שליחת המייל נכשלה."
+    );
+  }
+
+  await db.collection("leads").doc(leadId).collection("emails").doc(json.id).set({
+    id: json.id,
+    gmailId: json.id,
+    threadId: json.threadId ?? null,
+    messageId: null,
+    subject,
+    from: accountEmail,
+    to: recipient,
+    cc: "",
+    date: new Date().toISOString(),
+    snippet: body.slice(0, 200),
+    body,
+    direction: "sent",
+    accountEmail,
+    source: "gmail",
+    createdAt: admin.firestore.Timestamp.now(),
+  });
+  return { id: json.id };
 }

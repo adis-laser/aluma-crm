@@ -276,6 +276,7 @@ export interface LeadEmail {
 
 export interface GmailStatus {
   connected: boolean;
+  canSend?: boolean;
   email?: string;
   lastSyncAt?: string | null;
   lastError?: string | null;

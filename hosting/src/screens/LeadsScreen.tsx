@@ -814,6 +814,9 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
   const emails = useApi<LeadEmail[]>(`/leads/${leadId}/emails`);
   const [tag, setTag] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualBusy, setManualBusy] = useState(false);
   const [manual, setManual] = useState({
@@ -906,6 +909,24 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
       .catch(() => setTag(null));
   }, [leadId]);
 
+  async function sendReplyTo(m: LeadEmail) {
+    const to = m.direction === "sent" ? m.to : m.from;
+    if (!window.confirm(`לשלוח את התשובה ל-${to}?`)) return;
+    setReplyBusy(true);
+    setError(null);
+    try {
+      await sendJson("/gmail/reply", "POST", { leadId, emailId: m.id, body: replyText.trim() });
+      setReplyingId(null);
+      setReplyText("");
+      setMsg("התשובה נשלחה.");
+      emails.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setReplyBusy(false);
+    }
+  }
+
   const status = gmail.data;
   const tagAddress =
     status?.connected && status.email && tag
@@ -941,6 +962,14 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
           </button>
           <button type="button" className="secondary" onClick={disconnect}>
             ניתוק
+          </button>
+        </div>
+      )}
+      {status?.connected && !status.canSend && (
+        <div className="toolbar">
+          <p>כדי לשלוח תשובות מהמערכת צריך לאשר מחדש את חשבון Gmail.</p>
+          <button type="button" onClick={connect}>
+            חיבור מחדש
           </button>
         </div>
       )}
@@ -1033,6 +1062,46 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
                 <br />
                 אל: {m.to}
               </div>
+              {status?.canSend && (
+                <div style={{ marginTop: 6 }}>
+                  {replyingId === m.id ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <textarea
+                        rows={4}
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder="כתוב את התשובה..."
+                      />
+                      <div className="toolbar">
+                        <button type="button" onClick={() => sendReplyTo(m)} disabled={replyBusy || !replyText.trim()}>
+                          {replyBusy ? "שולח..." : "שליחת תשובה"}
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setReplyingId(null);
+                            setReplyText("");
+                          }}
+                        >
+                          ביטול
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setReplyingId(m.id);
+                        setReplyText("");
+                      }}
+                    >
+                      השבה
+                    </button>
+                  )}
+                </div>
+              )}
               {m.source === "manual" && (
                 <div style={{ marginTop: 6 }}>
                   <button type="button" className="danger" onClick={() => removeManual(m.id)}>
