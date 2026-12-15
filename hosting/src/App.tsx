@@ -232,6 +232,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
     setOpenLead(null);
     setOpenClient(client);
     setView("clients");
+    setSidebarOpen(false);
   }
 
   function changeView(next: View) {
@@ -247,11 +248,13 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
   function openLomda(id: string) {
     setLomdaId(id);
     setView("lomdas");
+    setSidebarOpen(false);
   }
 
   function openLeadFromDashboard(lead: Lead) {
     setOpenLead(lead);
     setView("leads");
+    setSidebarOpen(false);
   }
 
   function createLomdaForClient(clientId: string) {
@@ -329,6 +332,10 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
 
       <main className="main">
         <div className="topbar">
+          {/* כפתור התפריט ראשון - בצד ימין (RTL) */}
+          <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
+            <IconMenu />
+          </button>
           <GlobalSearch
             onOpenLead={openLeadFromDashboard}
             onOpenClient={openClientFromSearch}
@@ -343,9 +350,6 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             title="רענון"
           >
             <IconRefresh />
-          </button>
-          <button type="button" className="menu-toggle secondary" onClick={() => setSidebarOpen(true)} aria-label="פתיחת תפריט">
-            <IconMenu />
           </button>
         </div>
         {view === "dashboard" && (
