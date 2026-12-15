@@ -134,12 +134,20 @@ function addressesIn(text: string): string[] {
 }
 
 /** מפה: כתובת מייל של ליד -> מזהי הלידים שמשויכים אליה, ומפה של מזהה ליד -> שם החברה. */
-async function leadEmailIndex(): Promise<{ index: Map<string, string[]>; names: Map<string, string> }> {
+async function leadEmailIndex(): Promise<{
+  index: Map<string, string[]>;
+  names: Map<string, string>;
+  tags: Map<string, string>;
+}> {
   const snap = await admin.firestore().collection("leads").get();
   const index = new Map<string, string[]>();
   const names = new Map<string, string>();
+  // תג מייל של ליד -> מזהה הליד. הכתובת "חשבון+תג@domain" משייכת מייל לליד הזה.
+  const tags = new Map<string, string>();
   for (const doc of snap.docs) {
     names.set(doc.id, String(doc.data().companyName ?? ""));
+    const tag = doc.data().emailTag;
+    if (typeof tag === "string" && tag) tags.set(tag, doc.id);
     const raw = String(doc.data().email ?? "");
     for (const address of addressesIn(raw)) {
       const list = index.get(address) ?? [];
@@ -147,12 +155,12 @@ async function leadEmailIndex(): Promise<{ index: Map<string, string[]>; names: 
       index.set(address, list);
     }
   }
-  return { index, names };
+  return { index, names, tags };
 }
 
-/** שאילתת Gmail שמביאה מיילים שבהם מופיעה אחת מהכתובות (מ/אל/עותק). */
+/** שאילתת Gmail שמביאה מיילים שבהם מופיעה אחת מהכתובות (מ/אל/עותק/מוסתר). */
 function buildQuery(addresses: string[], afterEpochSeconds: number): string {
-  const clause = addresses.map((a) => `from:${a} OR to:${a} OR cc:${a}`).join(" OR ");
+  const clause = addresses.map((a) => `from:${a} OR to:${a} OR cc:${a} OR bcc:${a}`).join(" OR ");
   return `(${clause}) after:${afterEpochSeconds}`;
 }
 
@@ -175,7 +183,7 @@ async function listMessageIds(accessToken: string, query: string): Promise<strin
 
 async function messageMeta(accessToken: string, id: string): Promise<MessageMeta> {
   const params = new URLSearchParams({ format: "metadata" });
-  for (const h of ["From", "To", "Cc", "Subject", "Date"]) params.append("metadataHeaders", h);
+  for (const h of ["From", "To", "Cc", "Bcc", "Subject", "Date"]) params.append("metadataHeaders", h);
   return gmailGet<MessageMeta>(accessToken, `/messages/${id}?${params.toString()}`);
 }
 
@@ -204,8 +212,10 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
     throw err;
   }
 
-  const { index, names } = await leadEmailIndex();
-  const addresses = [...index.keys()];
+  const { index, names, tags } = await leadEmailIndex();
+  const [localPart, domainPart] = accountEmail.split("@");
+  const tagAddress = (tag: string) => `${localPart}+${tag}@${domainPart}`;
+  const addresses = [...index.keys(), ...[...tags.keys()].map(tagAddress)];
   // סנכרון ראשון (בלי lastSyncAt) שולף היסטוריה - לא שולחים עליה התראות, רק מסנכרון שוטף.
   const notify = Boolean(account.lastSyncAt);
   const afterSeconds = account.lastSyncAt
@@ -225,9 +235,24 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
     const from = headerValue(meta, "From");
     const to = headerValue(meta, "To");
     const cc = headerValue(meta, "Cc");
-    const participants = new Set([...addressesIn(from), ...addressesIn(to), ...addressesIn(cc)]);
+    const bcc = headerValue(meta, "Bcc");
+    const participants = new Set([
+      ...addressesIn(from),
+      ...addressesIn(to),
+      ...addressesIn(cc),
+      ...addressesIn(bcc),
+    ]);
     const leadIds = new Set<string>();
-    for (const a of participants) for (const leadId of index.get(a) ?? []) leadIds.add(leadId);
+    for (const a of participants) {
+      for (const leadId of index.get(a) ?? []) leadIds.add(leadId);
+      // כתובת תג של החשבון הזה: "חשבון+תג@domain"
+      const plus = a.indexOf("+");
+      if (plus > 0) {
+        const tag = a.slice(plus + 1, a.indexOf("@"));
+        const leadId = tags.get(tag);
+        if (leadId && a === tagAddress(tag)) leadIds.add(leadId);
+      }
+    }
     if (leadIds.size === 0) continue;
 
     const direction = addressesIn(from).includes(accountEmail) ? "sent" : "received";

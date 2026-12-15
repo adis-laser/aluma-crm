@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
+import { randomBytes } from "crypto";
 import { requireRole } from "./auth";
 import {
   ApiError,
@@ -144,6 +145,23 @@ leadsRouter.get("/:id/emails", async (req, res) => {
     .limit(200)
     .get();
   res.json(serializeDocs(snap.docs));
+});
+
+/**
+ * תג מייל לליד: מחזיר (ויוצר אם חסר) תג ייחודי. כתובת הליד היא כתובת Gmail של המשתמש עם "+תג",
+ * ומייל שבו הכתובת מופיעה (CC/BCC/To) נשמר אוטומטית בליד בסנכרון.
+ */
+leadsRouter.post("/:id/email-tag", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const ref = admin.firestore().collection("leads").doc(req.params.id);
+  const existing = (await ref.get()).data()?.emailTag as string | undefined;
+  if (existing) {
+    res.json({ tag: existing });
+    return;
+  }
+  const tag = randomBytes(5).toString("hex");
+  await ref.update({ emailTag: tag });
+  res.json({ tag });
 });
 
 /** הוספת מייל ידנית לליד (למיילים שהסנכרון לא תפס). */

@@ -812,6 +812,8 @@ function LeadFiles({ leadId }: { leadId: string }) {
 /** מיילים של הליד מ-Gmail. כל משתמש מחבר את החשבון שלו; הסנכרון שולף מיילים שמזכירים את כתובת הליד. */
 function LeadEmailsSection({ leadId }: { leadId: string }) {
   const emails = useApi<LeadEmail[]>(`/leads/${leadId}/emails`);
+  const [tag, setTag] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualBusy, setManualBusy] = useState(false);
   const [manual, setManual] = useState({
@@ -898,7 +900,25 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
     }
   }
 
+  useEffect(() => {
+    apiFetch<{ tag: string }>(`/leads/${leadId}/email-tag`, { method: "POST" })
+      .then((r) => setTag(r.tag))
+      .catch(() => setTag(null));
+  }, [leadId]);
+
   const status = gmail.data;
+  const tagAddress =
+    status?.connected && status.email && tag
+      ? `${status.email.split("@")[0]}+${tag}@${status.email.split("@")[1]}`
+      : null;
+
+  async function copyTagAddress() {
+    if (!tagAddress) return;
+    await navigator.clipboard.writeText(tagAddress).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
   return (
     <section className="card">
       <h2>מיילים</h2>
@@ -925,6 +945,19 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
         </div>
       )}
       {status?.lastError && <p className="error">{status.lastError}</p>}
+      {tagAddress && (
+        <div style={{ margin: "0.75rem 0", padding: "0.75rem", background: "#f5f9f7", borderRadius: 10 }}>
+          <p style={{ margin: "0 0 0.4rem", fontSize: "0.9em" }}>
+            מייל שתשלח או תקבל ותוסיף אליו את הכתובת הבאה ב-BCC או CC יישמר אוטומטית בליד הזה:
+          </p>
+          <div dir="ltr" style={{ fontFamily: "monospace", fontSize: "0.85em", overflowWrap: "anywhere" }}>
+            {tagAddress}
+          </div>
+          <button type="button" className="secondary" onClick={copyTagAddress} style={{ marginTop: "0.5rem" }}>
+            {copied ? "הועתק" : "העתקת הכתובת"}
+          </button>
+        </div>
+      )}
       {msg && <p className="success">{msg}</p>}
       {error && (
         <p className="error" role="alert">
