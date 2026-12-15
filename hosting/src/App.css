@@ -1254,6 +1254,22 @@ th {
     justify-content: flex-start;
   }
 
+  /* הערות: התאריך מעל הטקסט, והטקסט מיושר לימין ונשבר לשורות */
+  .update-log li {
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: right;
+  }
+
+  .update-log-date {
+    white-space: normal;
+  }
+
+  .update-log-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .section-head {
     flex-direction: column;
     align-items: stretch;

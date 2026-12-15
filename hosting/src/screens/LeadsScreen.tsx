@@ -460,9 +460,9 @@ function LeadForm({
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
     </section>
+    {lead && <LeadNotesSection leadId={lead.id} />}
     {lead && <LeadQuoteCard lead={lead} />}
     {lead && <LeadFiles leadId={lead.id} />}
-    {lead && <LeadNotesSection leadId={lead.id} />}
     {lead && <LeadEmailsSection leadId={lead.id} />}
     </>
   );
