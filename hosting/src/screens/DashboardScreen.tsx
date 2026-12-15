@@ -312,7 +312,10 @@ export function QuickAddButton({ onAdd }: { onAdd: (kind: "lead" | "client") => 
         aria-label="הוספה מהירה"
         aria-expanded={open}
       >
-        +
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
       </button>
       {open && (
         <div className="quick-add-menu">
