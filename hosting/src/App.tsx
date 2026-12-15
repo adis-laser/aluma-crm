@@ -259,6 +259,15 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={"sidebar" + (sidebarOpen ? " open" : "")}>
+        <div className="drawer-head">
+          <button type="button" className="drawer-close" onClick={() => setSidebarOpen(false)} aria-label="סגירת תפריט">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14" />
+              <path d="M12 5l7 7-7 7" />
+            </svg>
+          </button>
+          <h2 className="drawer-title">תפריט</h2>
+        </div>
         <div className="sidebar-brand">
           <img src="/branding/aluma-logo.png" alt="אלומה הדרכות" className="sidebar-logo" />
         </div>

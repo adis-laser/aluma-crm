@@ -503,6 +503,106 @@ button.danger:hover:not(:disabled) {
     transform: translateX(0);
   }
 
+  /* מגירת תפריט בסלולר בסגנון אפליקציה: רקע בהיר, כותרת גדולה, שורות נקיות בלי מסגרות */
+  .sidebar {
+    width: min(86vw, 340px);
+    background: #f9fbfa;
+    color: var(--navy);
+    padding: 1.1rem 1.4rem 1.25rem;
+    border-radius: 22px 0 0 22px;
+  }
+
+  .drawer-head {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .drawer-close {
+    align-self: flex-start;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--navy);
+  }
+
+  .drawer-title {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--navy);
+  }
+
+  .sidebar-brand {
+    display: none;
+  }
+
+  .sidebar-nav {
+    gap: 0;
+  }
+
+  .nav-item {
+    color: var(--navy);
+    font-size: 1.08rem;
+    font-weight: 600;
+    padding: 0.85rem 0.25rem;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .nav-item svg {
+    opacity: 1;
+    width: 22px;
+    height: 22px;
+  }
+
+  .nav-item:hover:not(:disabled),
+  .nav-item.active:hover:not(:disabled) {
+    background: transparent;
+    color: var(--navy);
+  }
+
+  .nav-item.active {
+    background: transparent;
+    color: #0f7b3a;
+    box-shadow: none;
+  }
+
+  .nav-item.active svg {
+    color: #0f7b3a;
+  }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-user {
+    color: #6b7b74;
+  }
+
+  .sidebar-user strong {
+    color: var(--navy);
+  }
+
+  .sidebar-footer button {
+    background: #fff;
+    color: var(--navy);
+    border: 1px solid var(--border);
+  }
+
+  .sidebar-footer button:hover:not(:disabled) {
+    background: #f0f5f2;
+    color: var(--navy);
+  }
+
   .sidebar-backdrop {
     display: block;
     position: fixed;
@@ -580,7 +680,8 @@ button.danger:hover:not(:disabled) {
 }
 
 /* סרגל ניווט תחתון בסלולר (בסגנון אפליקציה): הכפתור הירוק "+" בצד שמאל של הסרגל */
-.bottom-nav {
+.bottom-nav,
+.drawer-head {
   display: none;
 }
 
