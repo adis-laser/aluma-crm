@@ -1242,6 +1242,18 @@ th {
     padding: 1rem 0.9rem;
   }
 
+  /* יישור לימין בטלפון: כותרות, תוויות וטקסטים בתוך הכרטיסים */
+  .card,
+  .card label,
+  .filter,
+  .form-grid label {
+    text-align: right;
+  }
+
+  .form-actions {
+    justify-content: flex-start;
+  }
+
   .section-head {
     flex-direction: column;
     align-items: stretch;
