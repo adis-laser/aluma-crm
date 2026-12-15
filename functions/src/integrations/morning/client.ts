@@ -100,11 +100,19 @@ export async function upsertClient(input: {
   return res.id;
 }
 
+export interface MorningIncomeLine {
+  description: string;
+  price: number;
+}
+
+export type MorningClient =
+  | { id: string }
+  | { name: string; emails?: string[]; phone?: string };
+
 export interface MorningDocumentInput {
   type: number;
-  morningClientId: string;
-  description: string;
-  amount: number;
+  client: MorningClient;
+  income: MorningIncomeLine[];
 }
 
 export interface MorningDocument {
@@ -121,15 +129,13 @@ export async function createDocument(
     lang: "he",
     currency: "ILS",
     vatType: 0,
-    client: { id: input.morningClientId },
-    income: [
-      {
-        description: input.description,
-        quantity: 1,
-        price: input.amount,
-        currency: "ILS",
-        vatType: 0,
-      },
-    ],
+    client: input.client,
+    income: input.income.map((line) => ({
+      description: line.description,
+      quantity: 1,
+      price: line.price,
+      currency: "ILS",
+      vatType: 0,
+    })),
   });
 }

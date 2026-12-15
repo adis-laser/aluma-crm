@@ -231,6 +231,23 @@ export interface LicensePriceRow {
   notes?: string | null;
 }
 
+export type QuoteTrack = "license" | "purchase";
+
+export interface QuoteLine {
+  name: string;
+  track: QuoteTrack;
+  tierLabel: string | null;
+  listPrice: number;
+  discounted: boolean;
+  price: number;
+  description: string;
+}
+
+export interface QuotePreview {
+  lines: QuoteLine[];
+  total: number;
+}
+
 export interface LmsPriceRow {
   id: string;
   order: number;

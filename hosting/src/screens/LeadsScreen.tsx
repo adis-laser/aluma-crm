@@ -2,7 +2,17 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
-import { LEAD_SOURCES, LEAD_STATUSES, type Client, type Lead, type LeadFile, type LeadNote } from "../types";
+import {
+  LEAD_SOURCES,
+  LEAD_STATUSES,
+  type Client,
+  type Lead,
+  type LeadFile,
+  type LeadNote,
+  type LicensePriceRow,
+  type QuotePreview,
+  type QuoteTrack,
+} from "../types";
 import {
   FormFooter,
   Status,
@@ -439,9 +449,161 @@ function LeadForm({
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
     </section>
+    {lead && <LeadQuoteCard lead={lead} />}
     {lead && <LeadFiles leadId={lead.id} />}
     {lead && <LeadNotesSection leadId={lead.id} />}
     </>
+  );
+}
+
+type QuoteRow = { id: string; name: string; track: QuoteTrack };
+
+const TRACK_LABEL: Record<QuoteTrack, string> = {
+  license: "רישיון שנתי כולל ATS",
+  purchase: "רכישה (קובץ ל-LMS)",
+};
+
+/** הצעת מחיר ללידל: בחירת לומדות מהמחירון, מספר עובדים, חישוב מהמחירון והפקה במורנינג. */
+function LeadQuoteCard({ lead }: { lead: Lead }) {
+  const licensePrices = useApi<LicensePriceRow[]>("/price-list/license");
+  const [employees, setEmployees] = useState("");
+  const [rows, setRows] = useState<QuoteRow[]>([{ id: crypto.randomUUID(), name: "", track: "license" }]);
+  const [preview, setPreview] = useState<QuotePreview | null>(null);
+  const [issued, setIssued] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPreview(null);
+    setIssued(null);
+  }, [employees, rows]);
+
+  const updateRow = (id: string, patch: Partial<QuoteRow>) =>
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+
+  function payload() {
+    return {
+      employees: Number(employees),
+      items: rows.filter((r) => r.name).map((r) => ({ name: r.name, track: r.track })),
+    };
+  }
+
+  async function calculate() {
+    setBusy(true);
+    setError(null);
+    try {
+      setPreview(await sendJson<QuotePreview>("/quotes/preview", "POST", payload()));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function issue() {
+    setBusy(true);
+    setError(null);
+    try {
+      const doc = await sendJson<{ number: number }>("/quotes/issue", "POST", { ...payload(), leadId: lead.id });
+      setIssued(doc.number);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>הצעת מחיר</h2>
+      <div className="form-grid">
+        <label>
+          מספר עובדים
+          <input type="number" min={1} value={employees} onChange={(e) => setEmployees(e.target.value)} />
+        </label>
+      </div>
+      {rows.map((r) => (
+        <div key={r.id} className="toolbar">
+          <label className="filter">
+            לומדה
+            <select value={r.name} onChange={(e) => updateRow(r.id, { name: e.target.value })}>
+              <option value="">בחירה...</option>
+              {(licensePrices.data ?? []).map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="filter">
+            מסלול
+            <select value={r.track} onChange={(e) => updateRow(r.id, { track: e.target.value as QuoteTrack })}>
+              <option value="license">{TRACK_LABEL.license}</option>
+              <option value="purchase">{TRACK_LABEL.purchase}</option>
+            </select>
+          </label>
+          {rows.length > 1 && (
+            <button type="button" className="secondary" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
+              הסרה
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="toolbar">
+        <button type="button" className="secondary" onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), name: "", track: "license" }])}>
+          הוספת לומדה
+        </button>
+        <button type="button" onClick={calculate} disabled={busy || !employees || rows.every((r) => !r.name)}>
+          {busy ? "מחשב..." : "חישוב מחיר"}
+        </button>
+      </div>
+
+      {error && (
+        <p className="error" role="alert">
+          שגיאה: {error}
+        </p>
+      )}
+
+      {preview && (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>לומדה</th>
+                <th>מסלול</th>
+                <th>מחיר מחירון</th>
+                <th>מחיר בהצעה</th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.name}</td>
+                  <td>
+                    {TRACK_LABEL[l.track]}
+                    {l.tierLabel ? ` · ${l.tierLabel} עובדים` : ""}
+                  </td>
+                  <td>{l.listPrice.toLocaleString("he-IL")} ש"ח</td>
+                  <td>
+                    {l.price.toLocaleString("he-IL")} ש"ח{l.discounted ? " (הנחת לומדה שנייה)" : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            <strong>סה"כ לפני מע"מ: {preview.total.toLocaleString("he-IL")} ש"ח</strong>
+          </p>
+          {issued === null ? (
+            <button type="button" onClick={issue} disabled={busy}>
+              {busy ? "מפיק..." : "הפקת הצעת מחיר במורנינג"}
+            </button>
+          ) : (
+            <p className="success">הצעת המחיר #{issued} נוצרה במורנינג.</p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

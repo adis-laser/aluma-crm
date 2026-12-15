@@ -32,9 +32,8 @@ async function issueDocument(lomdaId: string, type: number) {
 
   return createDocument({
     type,
-    morningClientId,
-    description: lomda.type,
-    amount: lomda.annualPrice,
+    client: { id: morningClientId },
+    income: [{ description: lomda.type, price: lomda.annualPrice }],
   });
 }
 
