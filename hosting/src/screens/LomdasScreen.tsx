@@ -6,6 +6,7 @@ import {
 } from "firebase/storage";
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
+import { EmailTagCard } from "./EmailTagCard";
 import {
   LMS_SYSTEMS,
   LOMDA_STATUSES,
@@ -309,6 +310,7 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
             }}
           />
           <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
+          <EmailTagCard kind="lomdas" id={l.id} />
           <LomdaFiles lomdaId={l.id} />
           <LomdaTasks lomdaId={l.id} />
         </>

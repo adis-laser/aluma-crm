@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
+import { EmailTagCard } from "./EmailTagCard";
 import type {
   Client,
   ClientFile,
@@ -281,6 +282,8 @@ function ClientDetail({
       <ClientForm client={client} onSaved={setClient} />
 
       <SendEmailCard client={client} onSent={() => updates.reload()} />
+
+      <EmailTagCard kind="clients" id={client.id} />
 
       <section className="card">
         <h2>לומדות הלקוח</h2>

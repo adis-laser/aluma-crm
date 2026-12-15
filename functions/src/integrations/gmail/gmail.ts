@@ -147,15 +147,23 @@ async function leadEmailIndex(): Promise<{
   names: Map<string, string>;
   tags: Map<string, string>;
 }> {
-  const snap = await admin.firestore().collection("leads").get();
+  const db = admin.firestore();
+  const snap = await db.collection("leads").get();
   const index = new Map<string, string[]>();
   const names = new Map<string, string>();
-  // תג מייל של ליד -> מזהה הליד. הכתובת "חשבון+תג@domain" משייכת מייל לליד הזה.
+  // תג מייל -> נתיב היעד (leads/..., clients/..., lomdas/...). הכתובת "חשבון+תג@domain" משייכת מייל ליעד הזה.
   const tags = new Map<string, string>();
+  for (const collection of ["clients", "lomdas"]) {
+    const other = await db.collection(collection).get();
+    for (const doc of other.docs) {
+      const tag = doc.data().emailTag;
+      if (typeof tag === "string" && tag) tags.set(tag, `${collection}/${doc.id}`);
+    }
+  }
   for (const doc of snap.docs) {
     names.set(doc.id, String(doc.data().companyName ?? ""));
     const tag = doc.data().emailTag;
-    if (typeof tag === "string" && tag) tags.set(tag, doc.id);
+    if (typeof tag === "string" && tag) tags.set(tag, `leads/${doc.id}`);
     const raw = String(doc.data().email ?? "");
     for (const address of addressesIn(raw)) {
       const list = index.get(address) ?? [];
@@ -250,18 +258,19 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
       ...addressesIn(cc),
       ...addressesIn(bcc),
     ]);
-    const leadIds = new Set<string>();
+    // יעדים: "leads/ID", "clients/ID" או "lomdas/ID"
+    const targets = new Set<string>();
     for (const a of participants) {
-      for (const leadId of index.get(a) ?? []) leadIds.add(leadId);
+      for (const leadId of index.get(a) ?? []) targets.add(`leads/${leadId}`);
       // כתובת תג של החשבון הזה: "חשבון+תג@domain"
       const plus = a.indexOf("+");
       if (plus > 0) {
         const tag = a.slice(plus + 1, a.indexOf("@"));
-        const leadId = tags.get(tag);
-        if (leadId && a === tagAddress(tag)) leadIds.add(leadId);
+        const path = tags.get(tag);
+        if (path && a === tagAddress(tag)) targets.add(path);
       }
     }
-    if (leadIds.size === 0) continue;
+    if (targets.size === 0) continue;
 
     const direction = addressesIn(from).includes(accountEmail) ? "sent" : "received";
     const data = {
@@ -279,12 +288,13 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
       accountEmail,
       createdAt: admin.firestore.Timestamp.now(),
     };
-    for (const leadId of leadIds) {
-      const emailRef = db.collection("leads").doc(leadId).collection("emails").doc(meta.id);
+    for (const path of targets) {
+      const emailRef = db.doc(`${path}/emails/${meta.id}`);
       const existed = (await emailRef.get()).exists;
       await emailRef.set(data);
-      // התראה רק על מייל נכנס חדש שלא היה שמור קודם.
-      if (notify && !existed && direction === "received") {
+      // התראה רק על מייל נכנס חדש שלא היה שמור קודם, וליד בלבד.
+      if (notify && !existed && direction === "received" && path.startsWith("leads/")) {
+        const leadId = path.slice("leads/".length);
         await db.collection("notifications").add({
           kind: "email",
           leadId,
