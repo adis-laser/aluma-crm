@@ -31,28 +31,35 @@ function getConfig(): { id: string; secret: string; baseUrl: string } {
   };
 }
 
-/** מחזיר bearer token ושומר אותו בזיכרון עד קרוב לתפוגה. (לאמת: שדה expires כ-epoch במילישניות.) */
+/** כתובת האימות של Morning (OAuth 2.0 client_credentials), נפרדת מכתובת ה-API. */
+const AUTH_URL = "https://api.morning.co/idp/v1/oauth/token";
+
+/** מחזיר access token ושומר אותו בזיכרון עד קרוב לתפוגה. expiresAt הוא Unix בשניות. */
 async function getToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60000) {
     return cachedToken.token;
   }
-  const { id, secret, baseUrl } = getConfig();
-  const res = await fetch(`${baseUrl}/account/token`, {
+  const { id, secret } = getConfig();
+  const res = await fetch(AUTH_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, secret }),
+    body: JSON.stringify({
+      grant_type: "client_credentials",
+      client_id: id,
+      client_secret: secret,
+    }),
   });
   const json = (await res.json().catch(() => null)) as
-    | { token?: string; expires?: number }
+    | { accessToken?: string; expiresAt?: number }
     | null;
-  if (!res.ok || !json?.token) {
+  if (!res.ok || !json?.accessToken) {
     throw new Error(`Morning auth error: ${res.status} ${JSON.stringify(json)}`);
   }
   cachedToken = {
-    token: json.token,
-    expiresAt: json.expires ?? Date.now() + 3600000,
+    token: json.accessToken,
+    expiresAt: (json.expiresAt ?? Math.floor(Date.now() / 1000) + 3600) * 1000,
   };
-  return json.token;
+  return json.accessToken;
 }
 
 /** קריאה מאומתת ל-API של Morning. (לאמת נתיבים ושדות מול התיעוד.) */
@@ -88,14 +95,22 @@ export async function findClientByTaxId(taxId: string): Promise<string | null> {
   return res.items[0]?.id ?? null;
 }
 
-/** יוצר לקוח חדש במורנינג ומחזיר את מזהה הלקוח. (לאמת מול החשבון האמיתי.) */
+/**
+ * יוצר לקוח חדש במורנינג ומחזיר את מזהה הלקוח.
+ * send=false: מורנינג לא שולחת מייל ללקוח כשמשייכים אליו מסמך (ברירת המחדל היא שליחה אם יש מייל).
+ */
 export async function upsertClient(input: {
   name: string;
   taxId: string;
+  emails?: string[];
+  phone?: string;
 }): Promise<string> {
   const res = await request<{ id: string }>("/clients", "POST", {
     name: input.name,
     taxId: input.taxId,
+    ...(input.emails?.length ? { emails: input.emails } : {}),
+    ...(input.phone ? { phone: input.phone } : {}),
+    send: false,
   });
   return res.id;
 }
@@ -107,12 +122,20 @@ export interface MorningIncomeLine {
 
 export type MorningClient =
   | { id: string }
-  | { name: string; emails?: string[]; phone?: string };
+  | { name: string; taxId: string; emails?: string[]; phone?: string };
+
+export interface MorningDiscount {
+  amount: number;
+  type: "percentage" | "sum";
+}
 
 export interface MorningDocumentInput {
   type: number;
   client: MorningClient;
   income: MorningIncomeLine[];
+  discount?: MorningDiscount;
+  /** טקסט קטן בתחתית המסמך. */
+  footer?: string;
 }
 
 export interface MorningDocument {
@@ -137,5 +160,27 @@ export async function createDocument(
       currency: "ILS",
       vatType: 0,
     })),
+    ...(input.discount ? { discount: input.discount } : {}),
+    ...(input.footer ? { footer: input.footer } : {}),
   });
+}
+
+export interface MorningDocumentSummary {
+  id: string;
+  number: number;
+  documentDate?: string;
+  amount?: number;
+  amountExcludeVat?: number;
+  url?: { he?: string };
+  client?: { name?: string; taxId?: string };
+}
+
+/** מחפש במורנינג מסמכי הצעת מחיר (סוג 10) לפי שם לקוח. מסננים את התוצאה בצד השרת. */
+export async function searchQuoteDocuments(clientName: string): Promise<MorningDocumentSummary[]> {
+  const res = await request<{ items: MorningDocumentSummary[] }>("/documents/search", "POST", {
+    type: [DOCUMENT_TYPE_QUOTE],
+    clientName,
+    pageSize: 100,
+  });
+  return res.items ?? [];
 }

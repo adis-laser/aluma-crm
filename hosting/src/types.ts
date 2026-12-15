@@ -83,6 +83,8 @@ export interface DashboardSummary {
 export interface Lead {
   id: string;
   companyName: string;
+  /** ח.פ / מספר עוסק - חובה, נדרש להפקת מסמכים במורנינג. */
+  taxId?: string | null;
   contactName?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -243,9 +245,53 @@ export interface QuoteLine {
   description: string;
 }
 
+export type QuoteDiscountType = "percentage" | "sum";
+
+export interface QuoteDiscount {
+  type: QuoteDiscountType;
+  amount: number;
+}
+
 export interface QuotePreview {
   lines: QuoteLine[];
   total: number;
+  discount: QuoteDiscount | null;
+  discountAmount: number;
+  totalAfterDiscount: number;
+}
+
+/** מייל שסונכרן מ-Gmail ושייך לליד. */
+export interface LeadEmail {
+  id: string;
+  subject: string;
+  from: string;
+  to: string;
+  cc: string;
+  date: string | null;
+  snippet: string;
+  direction: "sent" | "received";
+  accountEmail: string | null;
+  source?: "gmail" | "manual";
+}
+
+export interface GmailStatus {
+  connected: boolean;
+  email?: string;
+  lastSyncAt?: string | null;
+  lastError?: string | null;
+}
+
+/** הצעת מחיר שנשמרה בליד: הופקה מהמערכת (crm) או נשלפה ממורנינג (morning). */
+export interface QuoteRecord {
+  id: string;
+  morningDocId: string;
+  number: number;
+  source: "crm" | "morning";
+  documentDate?: string | null;
+  /** סכום לפני מע"מ, אחרי הנחה. */
+  total: number | null;
+  url?: string | null;
+  lines?: { name: string; track: QuoteTrack; tierLabel: string | null; price: number }[];
 }
 
 export interface LmsPriceRow {

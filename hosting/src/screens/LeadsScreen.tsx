@@ -10,7 +10,11 @@ import {
   type LeadFile,
   type LeadNote,
   type LicensePriceRow,
+  type GmailStatus,
+  type LeadEmail,
+  type QuoteDiscountType,
   type QuotePreview,
+  type QuoteRecord,
   type QuoteTrack,
 } from "../types";
 import {
@@ -286,6 +290,7 @@ function LeadStatusGroupTable({ rows, onOpen }: { rows: Lead[]; onOpen: (lead: L
 
 type LeadValues = {
   companyName: string;
+  taxId: string;
   contactName: string;
   phone: string;
   email: string;
@@ -315,6 +320,7 @@ function LeadForm({
   const [converting, setConverting] = useState(false);
   const [values, setValues] = useState<LeadValues>({
     companyName: lead?.companyName ?? "",
+    taxId: lead?.taxId ?? "",
     contactName: lead?.contactName ?? "",
     phone: lead?.phone ?? "",
     email: lead?.email ?? "",
@@ -333,6 +339,7 @@ function LeadForm({
     e.preventDefault();
     const payload = {
       companyName: values.companyName.trim(),
+      taxId: values.taxId.trim(),
       contactName: emptyToNull(values.contactName),
       phone: emptyToNull(values.phone),
       email: emptyToNull(values.email),
@@ -406,6 +413,10 @@ function LeadForm({
           <input value={values.companyName} onChange={set("companyName")} required />
         </label>
         <label>
+          ח.פ / מספר עוסק *
+          <input dir="ltr" value={values.taxId} onChange={set("taxId")} required />
+        </label>
+        <label>
           איש קשר
           <input value={values.contactName} onChange={set("contactName")} />
         </label>
@@ -452,6 +463,7 @@ function LeadForm({
     {lead && <LeadQuoteCard lead={lead} />}
     {lead && <LeadFiles leadId={lead.id} />}
     {lead && <LeadNotesSection leadId={lead.id} />}
+    {lead && <LeadEmailsSection leadId={lead.id} />}
     </>
   );
 }
@@ -468,23 +480,46 @@ function LeadQuoteCard({ lead }: { lead: Lead }) {
   const licensePrices = useApi<LicensePriceRow[]>("/price-list/license");
   const [employees, setEmployees] = useState("");
   const [rows, setRows] = useState<QuoteRow[]>([{ id: crypto.randomUUID(), name: "", track: "license" }]);
+  const [discountType, setDiscountType] = useState<QuoteDiscountType | "">("");
+  const [discountValue, setDiscountValue] = useState("");
+  const [footer, setFooter] = useState("");
   const [preview, setPreview] = useState<QuotePreview | null>(null);
   const [issued, setIssued] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const savedQuotes = useApi<QuoteRecord[]>(`/quotes/lead/${lead.id}`);
 
   useEffect(() => {
     setPreview(null);
     setIssued(null);
-  }, [employees, rows]);
+  }, [employees, rows, discountType, discountValue, footer]);
+
+  async function syncFromMorning() {
+    setBusy(true);
+    setError(null);
+    setSyncMsg(null);
+    try {
+      const r = await sendJson<{ found: number; added: number }>(`/quotes/lead/${lead.id}/sync`, "POST", {});
+      setSyncMsg(`נמצאו ${r.found} הצעות במורנינג, נוספו ${r.added} חדשות.`);
+      savedQuotes.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const updateRow = (id: string, patch: Partial<QuoteRow>) =>
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   function payload() {
+    const amount = Number(discountValue);
     return {
       employees: Number(employees),
       items: rows.filter((r) => r.name).map((r) => ({ name: r.name, track: r.track })),
+      discount: discountType && amount > 0 ? { type: discountType, amount } : null,
+      footer: footer.trim(),
     };
   }
 
@@ -506,6 +541,7 @@ function LeadQuoteCard({ lead }: { lead: Lead }) {
     try {
       const doc = await sendJson<{ number: number }>("/quotes/issue", "POST", { ...payload(), leadId: lead.id });
       setIssued(doc.number);
+      savedQuotes.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -515,7 +551,49 @@ function LeadQuoteCard({ lead }: { lead: Lead }) {
 
   return (
     <section className="card">
-      <h2>הצעת מחיר</h2>
+      <div className="section-head">
+        <h2>הצעות מחיר</h2>
+        <div className="toolbar">
+          <button type="button" className="secondary" onClick={syncFromMorning} disabled={busy}>
+            שליפה ממורנינג
+          </button>
+        </div>
+      </div>
+      {syncMsg && <p className="success">{syncMsg}</p>}
+      {savedQuotes.data && savedQuotes.data.length === 0 && <p>אין הצעות שמורות לליד זה.</p>}
+      {savedQuotes.data && savedQuotes.data.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>מספר</th>
+              <th>תאריך</th>
+              <th>לפני מע"מ</th>
+              <th>מקור</th>
+              <th>קובץ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {savedQuotes.data.map((q) => (
+              <tr key={q.id}>
+                <td>#{q.number}</td>
+                <td>{q.documentDate ?? ""}</td>
+                <td>{q.total !== null ? `${q.total.toLocaleString("he-IL")} ש"ח` : ""}</td>
+                <td>{q.source === "crm" ? "נוצרה במערכת" : "נשלפה ממורנינג"}</td>
+                <td>
+                  {q.url ? (
+                    <a href={q.url} target="_blank" rel="noreferrer">
+                      פתיחה
+                    </a>
+                  ) : (
+                    ""
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <h3>הפקת הצעה חדשה</h3>
       <div className="form-grid">
         <label>
           מספר עובדים
@@ -549,6 +627,32 @@ function LeadQuoteCard({ lead }: { lead: Lead }) {
           )}
         </div>
       ))}
+      <div className="form-grid">
+        <label>
+          הנחה
+          <select value={discountType} onChange={(e) => setDiscountType(e.target.value as QuoteDiscountType | "")}>
+            <option value="">ללא הנחה</option>
+            <option value="percentage">אחוזים (%)</option>
+            <option value="sum">סכום קבוע (ש"ח)</option>
+          </select>
+        </label>
+        {discountType && (
+          <label>
+            {discountType === "percentage" ? "אחוז הנחה" : "סכום הנחה (ש\"ח, לפני מע\"מ)"}
+            <input
+              type="number"
+              min={0}
+              max={discountType === "percentage" ? 100 : undefined}
+              value={discountValue}
+              onChange={(e) => setDiscountValue(e.target.value)}
+            />
+          </label>
+        )}
+        <label>
+          טקסט קטן בתחתית ההצעה (אופציונלי)
+          <textarea rows={2} value={footer} onChange={(e) => setFooter(e.target.value)} />
+        </label>
+      </div>
       <div className="toolbar">
         <button type="button" className="secondary" onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), name: "", track: "license" }])}>
           הוספת לומדה
@@ -592,8 +696,20 @@ function LeadQuoteCard({ lead }: { lead: Lead }) {
             </tbody>
           </table>
           <p>
-            <strong>סה"כ לפני מע"מ: {preview.total.toLocaleString("he-IL")} ש"ח</strong>
+            סה"כ לפני הנחה: {preview.total.toLocaleString("he-IL")} ש"ח
           </p>
+          {preview.discount && preview.discountAmount > 0 && (
+            <p>
+              הנחה ({preview.discount.type === "percentage" ? `${preview.discount.amount}%` : "סכום קבוע"}):{" "}
+              -{preview.discountAmount.toLocaleString("he-IL")} ש"ח
+            </p>
+          )}
+          <p>
+            <strong>סה"כ לפני מע"מ: {preview.totalAfterDiscount.toLocaleString("he-IL")} ש"ח</strong>
+          </p>
+          {footer.trim() && (
+            <p style={{ fontSize: "0.8em", color: "#666" }}>{footer.trim()}</p>
+          )}
           {issued === null ? (
             <button type="button" onClick={issue} disabled={busy}>
               {busy ? "מפיק..." : "הפקת הצעת מחיר במורנינג"}
@@ -693,6 +809,212 @@ function LeadFiles({ leadId }: { leadId: string }) {
   );
 }
 
+/** מיילים של הליד מ-Gmail. כל משתמש מחבר את החשבון שלו; הסנכרון שולף מיילים שמזכירים את כתובת הליד. */
+function LeadEmailsSection({ leadId }: { leadId: string }) {
+  const emails = useApi<LeadEmail[]>(`/leads/${leadId}/emails`);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualBusy, setManualBusy] = useState(false);
+  const [manual, setManual] = useState({
+    direction: "received" as "sent" | "received",
+    from: "",
+    to: "",
+    subject: "",
+    date: "",
+    snippet: "",
+  });
+  const gmail = useApi<GmailStatus>("/gmail/status");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function connect() {
+    setError(null);
+    try {
+      const r = await apiFetch<{ url: string }>("/gmail/connect");
+      window.location.href = r.url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function syncNow() {
+    setBusy(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const r = await sendJson<{ scanned: number; saved: number }>("/gmail/sync", "POST", {});
+      setMsg(`נסרקו ${r.scanned} מיילים, נשמרו ${r.saved} מיילים לליד.`);
+      emails.reload();
+      gmail.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect() {
+    if (!window.confirm("לנתק את חשבון ה-Gmail שלך מהמערכת?")) return;
+    setError(null);
+    try {
+      await apiFetch("/gmail/disconnect", { method: "DELETE" });
+      gmail.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function saveManual(e: FormEvent) {
+    e.preventDefault();
+    setManualBusy(true);
+    setError(null);
+    try {
+      await sendJson<LeadEmail>(`/leads/${leadId}/emails`, "POST", {
+        direction: manual.direction,
+        from: manual.from.trim(),
+        to: manual.to.trim(),
+        subject: manual.subject.trim(),
+        snippet: manual.snippet.trim(),
+        date: manual.date ? new Date(manual.date).toISOString() : undefined,
+      });
+      setManual({ direction: "received", from: "", to: "", subject: "", date: "", snippet: "" });
+      setManualOpen(false);
+      emails.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setManualBusy(false);
+    }
+  }
+
+  async function removeManual(id: string) {
+    if (!window.confirm("למחוק את המייל שהוזן ידנית?")) return;
+    setError(null);
+    try {
+      await apiFetch(`/leads/${leadId}/emails/${id}`, { method: "DELETE" });
+      emails.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  const status = gmail.data;
+  return (
+    <section className="card">
+      <h2>מיילים</h2>
+      {status && !status.connected && (
+        <div className="toolbar">
+          <p>חשבון ה-Gmail שלך לא מחובר למערכת.</p>
+          <button type="button" onClick={connect}>
+            חיבור חשבון Gmail
+          </button>
+        </div>
+      )}
+      {status?.connected && (
+        <div className="toolbar">
+          <p>
+            מחובר: <span dir="ltr">{status.email}</span>
+            {status.lastSyncAt ? ` · סנכרון אחרון: ${new Date(status.lastSyncAt).toLocaleString("he-IL")}` : ""}
+          </p>
+          <button type="button" onClick={syncNow} disabled={busy}>
+            {busy ? "מסנכרן..." : "סנכרון עכשיו"}
+          </button>
+          <button type="button" className="secondary" onClick={disconnect}>
+            ניתוק
+          </button>
+        </div>
+      )}
+      {status?.lastError && <p className="error">{status.lastError}</p>}
+      {msg && <p className="success">{msg}</p>}
+      {error && (
+        <p className="error" role="alert">
+          שגיאה: {error}
+        </p>
+      )}
+      <div className="toolbar">
+        <button type="button" className="secondary" onClick={() => setManualOpen((o) => !o)}>
+          {manualOpen ? "סגירת הוספה ידנית" : "הוספת מייל ידנית"}
+        </button>
+      </div>
+      {manualOpen && (
+        <form className="form-grid" onSubmit={saveManual}>
+          <label>
+            כיוון
+            <select
+              value={manual.direction}
+              onChange={(e) => setManual((m) => ({ ...m, direction: e.target.value as "sent" | "received" }))}
+            >
+              <option value="received">התקבל</option>
+              <option value="sent">נשלח</option>
+            </select>
+          </label>
+          <label>
+            תאריך ושעה
+            <input type="datetime-local" dir="ltr" value={manual.date} onChange={(e) => setManual((m) => ({ ...m, date: e.target.value }))} />
+          </label>
+          <label>
+            מאת
+            <input dir="ltr" value={manual.from} onChange={(e) => setManual((m) => ({ ...m, from: e.target.value }))} />
+          </label>
+          <label>
+            אל
+            <input dir="ltr" value={manual.to} onChange={(e) => setManual((m) => ({ ...m, to: e.target.value }))} />
+          </label>
+          <label>
+            נושא
+            <input value={manual.subject} onChange={(e) => setManual((m) => ({ ...m, subject: e.target.value }))} />
+          </label>
+          <label>
+            תוכן / תקציר
+            <textarea rows={3} value={manual.snippet} onChange={(e) => setManual((m) => ({ ...m, snippet: e.target.value }))} />
+          </label>
+          <div className="toolbar">
+            <button type="submit" disabled={manualBusy || (!manual.subject.trim() && !manual.snippet.trim())}>
+              {manualBusy ? "שומר..." : "שמירת המייל"}
+            </button>
+          </div>
+        </form>
+      )}
+      {emails.data && emails.data.length === 0 && <p>אין מיילים שמורים לליד הזה.</p>}
+      {emails.data && emails.data.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>תאריך</th>
+              <th>כיוון</th>
+              <th>מאת</th>
+              <th>אל</th>
+              <th>נושא</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {emails.data.map((m) => (
+              <tr key={m.id}>
+                <td>{m.date ? new Date(m.date).toLocaleString("he-IL") : ""}</td>
+                <td>{m.direction === "sent" ? "נשלח" : "התקבל"}</td>
+                <td dir="ltr">{m.from}</td>
+                <td dir="ltr">{m.to}</td>
+                <td>
+                  <strong>{m.subject || "(ללא נושא)"}</strong>
+                  <div style={{ fontSize: "0.85em", color: "#666" }}>{m.snippet}</div>
+                </td>
+                <td>
+                  {m.source === "manual" && (
+                    <button type="button" className="danger" onClick={() => removeManual(m.id)}>
+                      מחיקה
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 function LeadNotesSection({ leadId }: { leadId: string }) {
   const notes = useApi<LeadNote[]>(`/leads/${leadId}/notes`);
   return (
@@ -731,7 +1053,7 @@ function ConvertToClientForm({
   onConverted: (client: Client) => void;
   onCancel: () => void;
 }) {
-  const [taxId, setTaxId] = useState("");
+  const [taxId, setTaxId] = useState(lead.taxId ?? "");
   const save = useSubmit();
 
   function onSubmit(e: FormEvent) {

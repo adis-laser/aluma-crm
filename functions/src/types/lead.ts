@@ -23,6 +23,8 @@ export type LeadStatus =
 export interface Lead {
   id: string;
   companyName: string;
+  /** ח.פ / מספר עוסק - חובה, נדרש להפקת מסמכים במורנינג. */
+  taxId?: string;
   contactName?: string;
   phone?: string;
   email?: string;

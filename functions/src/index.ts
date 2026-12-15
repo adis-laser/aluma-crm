@@ -1,5 +1,7 @@
 import * as admin from "firebase-admin";
 import { onRequest } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { syncAllAccounts } from "./integrations/gmail/gmail";
 
 admin.initializeApp();
 
@@ -13,3 +15,11 @@ export const health = onRequest({ invoker: "public" }, (_req, res) => {
 });
 
 export { api } from "./api";
+
+/** סנכרון מיילים אוטומטי מכל חשבונות Gmail המחוברים, כל 15 דקות. */
+export const gmailSync = onSchedule(
+  { schedule: "every 15 minutes", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  async () => {
+    await syncAllAccounts();
+  }
+);

@@ -3,6 +3,7 @@ import express, { ErrorRequestHandler } from "express";
 import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
 import { dashboardRouter } from "./dashboard";
+import { gmailRouter } from "./gmail";
 import { leadsRouter } from "./leads";
 import { leadsWebhookRouter } from "./leadsWebhook";
 import { lomdasRouter } from "./lomdas";
@@ -18,6 +19,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/dashboard", dashboardRouter);
+app.use("/api/gmail", gmailRouter);
 app.use("/api/leads-webhook", leadsWebhookRouter);
 app.use("/api/leads", leadsRouter);
 app.use("/api/clients", clientsRouter);

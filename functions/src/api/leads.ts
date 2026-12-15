@@ -12,7 +12,7 @@ import {
 } from "./utils";
 
 const DATE_FIELDS = ["followUpDate"];
-const REQUIRED_FIELDS = ["companyName", "source", "status"];
+const REQUIRED_FIELDS = ["companyName", "taxId", "source", "status"];
 
 export const leadsRouter = Router();
 leadsRouter.use(requireRole(["admin", "sales"]));
@@ -83,6 +83,9 @@ leadsRouter.post("/", async (req, res) => {
 leadsRouter.patch("/:id", async (req, res) => {
   const before = await findOr404("leads", req.params.id);
   const ref = before.ref;
+  if (req.body && "taxId" in req.body && !String(req.body.taxId ?? "").trim()) {
+    throw new ApiError(400, "חובה להזין ח.פ / מספר עוסק.");
+  }
   const update = buildUpdate(req.body ?? {}, DATE_FIELDS);
   await ref.update(update);
   const newClientId = update.convertedToClientId;
@@ -127,6 +130,65 @@ leadsRouter.post("/:id/notes", async (req, res) => {
   };
   await ref.set(data);
   res.status(201).json(serialize(data));
+});
+
+/** מיילים שסונכרנו מ-Gmail ושייכים לליד, מהחדש לישן. */
+leadsRouter.get("/:id/emails", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("leads")
+    .doc(req.params.id)
+    .collection("emails")
+    .orderBy("date", "desc")
+    .limit(200)
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
+/** הוספת מייל ידנית לליד (למיילים שהסנכרון לא תפס). */
+leadsRouter.post("/:id/emails", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const body = req.body ?? {};
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const subject = text(body.subject);
+  const snippet = text(body.snippet);
+  if (!subject && !snippet) throw new ApiError(400, "יש להזין נושא או תוכן למייל.");
+  const direction = body.direction === "sent" ? "sent" : "received";
+  const parsedDate = text(body.date) ? new Date(text(body.date)) : new Date();
+  if (Number.isNaN(parsedDate.getTime())) throw new ApiError(400, "תאריך לא תקין.");
+
+  const ref = admin.firestore().collection("leads").doc(req.params.id).collection("emails").doc();
+  const data = {
+    id: ref.id,
+    gmailId: null,
+    threadId: null,
+    subject,
+    from: text(body.from),
+    to: text(body.to),
+    cc: "",
+    date: parsedDate.toISOString(),
+    snippet,
+    direction,
+    accountEmail: null,
+    source: "manual",
+    createdAt: admin.firestore.Timestamp.now(),
+    createdAuthorName: req.authedUser?.name ?? null,
+    createdAuthorEmail: req.authedUser?.email ?? null,
+  };
+  await ref.set(data);
+  res.status(201).json(serialize(data));
+});
+
+/** מחיקת מייל שהוזן ידנית. מיילים שסונכרנו מ-Gmail לא נמחקים מכאן. */
+leadsRouter.delete("/:id/emails/:emailId", async (req, res) => {
+  await findOr404("leads", req.params.id);
+  const ref = admin.firestore().collection("leads").doc(req.params.id).collection("emails").doc(req.params.emailId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, "לא נמצא");
+  if (snap.data()?.source !== "manual") throw new ApiError(400, "אפשר למחוק רק מיילים שהוזנו ידנית.");
+  await ref.delete();
+  res.json({ ok: true });
 });
 
 /** קבצי הליד (למשל הצעת מחיר) - הבייטים כבר הועלו ל-Storage מהדפדפן, כאן רק נרשם המטא-דאטה. */
