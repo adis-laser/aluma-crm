@@ -229,22 +229,12 @@ function MorningCheck({ onApplied }: { onApplied: () => void }) {
 
 function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (client: Client) => void }) {
   const clients = useApi<Client[]>("/clients");
-  const [search, setSearch] = useState("");
 
   return (
     <section className="card">
       <div className="section-head">
         <h2>לקוחות</h2>
         <div className="toolbar">
-          <label className="filter">
-            חיפוש
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="שם או ח.פ..."
-            />
-          </label>
           <button type="button" onClick={onCreate}>
             לקוח חדש
           </button>
@@ -253,15 +243,9 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
       <MorningCheck onApplied={() => clients.reload()} />
       <Status state={clients}>
         {(allRows) => {
-          const term = search.trim().toLowerCase();
-          const filtered = term
-            ? allRows.filter(
-                (c) => c.name.toLowerCase().includes(term) || c.taxId?.toLowerCase().includes(term)
-              )
-            : allRows;
-          const rows = [...filtered].sort((a, b) => a.name.localeCompare(b.name, "he"));
+          const rows = [...allRows].sort((a, b) => a.name.localeCompare(b.name, "he"));
           return rows.length === 0 ? (
-            <p className="muted">{term ? "לא נמצאו לקוחות מתאימים." : "אין לקוחות להצגה."}</p>
+            <p className="muted">אין לקוחות להצגה.</p>
           ) : (
             <table className="clients-table">
               <thead>

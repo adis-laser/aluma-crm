@@ -16,7 +16,6 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
   const clients = useApi<Client[]>("/clients");
   const [statusFilter, setStatusFilter] = useState<string>("בעבודה/דורש התייחסות");
   const [typeFilter, setTypeFilter] = useState("");
-  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function changeStatus(task: LomdaTask, status: TaskStatus) {
@@ -43,15 +42,6 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                 <div className="section-head">
                   <h2>משימות</h2>
                   <div className="toolbar">
-                    <label className="filter">
-                      חיפוש
-                      <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="לקוח או סוג לומדה..."
-                      />
-                    </label>
                     <label className="filter">
                       משימה
                       <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
@@ -83,20 +73,9 @@ export function TasksScreen({ onOpenLomda }: { onOpenLomda: (lomdaId: string) =>
                 )}
                 <Status state={tasks}>
                   {(allRows) => {
-                    const term = search.trim().toLowerCase();
                     let rows = allRows;
                     if (statusFilter) rows = rows.filter((t) => t.status === statusFilter);
                     if (typeFilter) rows = rows.filter((t) => t.type === typeFilter);
-                    if (term) {
-                      rows = rows.filter((t) => {
-                        const lomda = lomdaById.get(t.lomdaId);
-                        const cName = lomda ? clientName(lomda.clientId) : "";
-                        return (
-                          cName.toLowerCase().includes(term) ||
-                          (lomda?.type ?? "").toLowerCase().includes(term)
-                        );
-                      });
-                    }
                     rows = [...rows].sort(
                       (a, b) =>
                         new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime()

@@ -8,7 +8,6 @@ const ROLE_LABELS: Record<Role, string> = { admin: "אדמין", sales: "מכי�
 export function UsersScreen() {
   const users = useApi<AppUser[]>("/users");
   const [editing, setEditing] = useState<AppUser | "new" | null>(null);
-  const [search, setSearch] = useState("");
 
   if (editing) {
     return (
@@ -28,15 +27,6 @@ export function UsersScreen() {
       <div className="section-head">
         <h2>משתמשים</h2>
         <div className="toolbar">
-          <label className="filter">
-            חיפוש
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="שם או אימייל..."
-            />
-          </label>
           <button type="button" onClick={() => setEditing("new")}>
             משתמש חדש
           </button>
@@ -44,14 +34,9 @@ export function UsersScreen() {
       </div>
       <Status state={users}>
         {(allRows) => {
-          const term = search.trim().toLowerCase();
-          const rows = term
-            ? allRows.filter(
-                (u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)
-              )
-            : allRows;
+          const rows = allRows;
           return rows.length === 0 ? (
-            <p className="muted">{term ? "לא נמצאו משתמשים מתאימים." : "אין משתמשים להצגה."}</p>
+            <p className="muted">אין משתמשים להצגה.</p>
           ) : (
             <table>
               <thead>

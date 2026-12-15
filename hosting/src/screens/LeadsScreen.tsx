@@ -122,7 +122,6 @@ export function LeadsScreen({
   presetStatus?: string | null;
 } = {}) {
   const [filter, setFilter] = useState(presetStatus ?? "");
-  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Lead | "new" | null>(null);
 
   useEffect(() => {
@@ -156,15 +155,6 @@ export function LeadsScreen({
         <h2>לידים</h2>
         <div className="toolbar">
           <label className="filter">
-            חיפוש
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="שם חברה או איש קשר..."
-            />
-          </label>
-          <label className="filter">
             סטטוס
             <select value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="">הכול</option>
@@ -177,18 +167,16 @@ export function LeadsScreen({
           </label>
         </div>
       </div>
-      <LeadTable filter={filter} search={search} onOpen={(lead) => setEditing(lead)} />
+      <LeadTable filter={filter} onOpen={(lead) => setEditing(lead)} />
     </section>
   );
 }
 
 function LeadTable({
   filter,
-  search,
   onOpen,
 }: {
   filter: string;
-  search: string;
   onOpen: (lead: Lead) => void;
 }) {
   const leads = useApi<Lead[]>(filter ? `/leads?status=${encodeURIComponent(filter)}` : "/leads");
@@ -196,16 +184,9 @@ function LeadTable({
   return (
     <Status state={leads}>
       {(allRows) => {
-        const term = search.trim().toLowerCase();
-        const rows = term
-          ? allRows.filter(
-              (l) =>
-                l.companyName.toLowerCase().includes(term) ||
-                (l.contactName ?? "").toLowerCase().includes(term)
-            )
-          : allRows;
+        const rows = allRows;
         if (rows.length === 0) {
-          return <p className="muted">{term ? "לא נמצאו לידים מתאימים." : "אין לידים להצגה."}</p>;
+          return <p className="muted">אין לידים להצגה.</p>;
         }
         if (filter) {
           return <LeadStatusGroupTable rows={rows} onOpen={onOpen} />;

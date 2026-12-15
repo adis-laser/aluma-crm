@@ -145,7 +145,6 @@ function LomdaList({
   const lomdas = useApi<Lomda[]>("/lomdas");
   const clientName = (id?: string | null) =>
     id ? clients.find((c) => c.id === id)?.name ?? "—" : "תבנית (ללא לקוח)";
-  const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [endingThisMonth, setEndingThisMonth] = useState(preset === "endingThisMonth");
   const [quick, setQuick] = useState<LomdaPreset | null>(
@@ -158,30 +157,11 @@ function LomdaList({
     <section className="card">
       <div className="section-head">
         <h2>לומדות</h2>
-        <div className="toolbar">
-          <label className="filter">
-            חיפוש
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="לקוח או סוג לומדה..."
-            />
-          </label>
-        </div>
       </div>
       <Status state={lomdas}>
         {(allRows) => {
           const types = Array.from(new Set(allRows.map((l) => l.type))).sort((a, b) => a.localeCompare(b, "he"));
-          const term = search.trim().toLowerCase();
-          let rows = term
-            ? allRows.filter(
-                (l) =>
-                  clientName(l.clientId).toLowerCase().includes(term) ||
-                  l.type.toLowerCase().includes(term) ||
-                  (l.notes ?? "").toLowerCase().includes(term)
-              )
-            : allRows;
+          let rows = allRows;
           if (typeFilter) rows = rows.filter((l) => l.type === typeFilter);
           if (quick === "active") rows = rows.filter((l) => l.status === "פעיל");
           if (quick === "openThisMonth") {
