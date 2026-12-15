@@ -775,6 +775,16 @@ button.danger:hover:not(:disabled) {
     color: #6b7b74;
   }
 
+  /* בלחיצה על לשונית - צבע ירוק בהיר */
+  .bottom-nav .bottom-nav-item:active,
+  .bottom-nav .bottom-nav-item:active:not(:disabled) {
+    color: #5fcf8f;
+  }
+
+  .bottom-nav-item {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .bottom-nav .bottom-nav-item.active:hover:not(:disabled),
   .bottom-nav .bottom-nav-item.active {
     color: #0f7b3a;
