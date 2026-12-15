@@ -280,7 +280,6 @@ type LeadValues = {
   email: string;
   source: string;
   status: string;
-  notes: string;
   followUpDate: string;
 };
 
@@ -310,7 +309,6 @@ function LeadForm({
     email: lead?.email ?? "",
     source: lead?.source ?? "",
     status: lead?.status ?? "",
-    notes: lead?.notes ?? "",
     followUpDate: isoToDateInput(lead?.followUpDate),
   });
   const save = useSubmit();
@@ -329,7 +327,6 @@ function LeadForm({
       email: emptyToNull(values.email),
       source: values.source,
       status: values.status,
-      notes: emptyToNull(values.notes),
       followUpDate: dateInputToIso(values.followUpDate),
     };
     save.submit(async () => {
@@ -437,10 +434,6 @@ function LeadForm({
         <label>
           תאריך פולואפ
           <input type="date" value={values.followUpDate} onChange={set("followUpDate")} />
-        </label>
-        <label className="wide">
-          הערות
-          <textarea value={values.notes} onChange={set("notes")} rows={3} />
         </label>
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
