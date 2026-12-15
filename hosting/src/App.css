@@ -925,7 +925,7 @@ button.danger:hover:not(:disabled) {
     padding-bottom: 7rem;
   }
 
-  .quick-add {
+  .main .quick-add {
     bottom: 5.9rem;
   }
 }
@@ -954,7 +954,8 @@ button.danger:hover:not(:disabled) {
     padding-top: 0.75rem;
   }
 
-  .quick-add {
+  /* .main .quick-add - ספציפי יותר מהכלל הבסיסי (position: relative), כדי שהכפתור יישאר צף */
+  .main .quick-add {
     position: fixed;
     bottom: 5.9rem;
     left: 1.1rem;
