@@ -1112,35 +1112,36 @@ button.danger:hover:not(:disabled) {
   color: var(--text);
 }
 
-.metric.tone-orange {
-  background: var(--tone-orange-bg);
-}
-.metric.tone-orange .metric-icon {
-  background: var(--tone-orange-fg);
-}
-.metric.tone-pink {
-  background: var(--tone-pink-bg);
-}
-.metric.tone-pink .metric-icon {
-  background: var(--tone-pink-fg);
-}
-.metric.tone-green {
-  background: var(--tone-green-bg);
-}
-.metric.tone-green .metric-icon {
-  background: var(--tone-green-fg);
-}
+/* כרטיסי המדדים - פלטת הירוקים של האפליקציה (accent / navy), כדי שייראו שייכים לאותו עיצוב */
 .metric.tone-blue {
-  background: var(--tone-blue-bg);
+  background: #e4f3ec;
 }
 .metric.tone-blue .metric-icon {
-  background: var(--tone-blue-fg);
+  background: var(--accent);
+}
+.metric.tone-orange {
+  background: #dcefe6;
+}
+.metric.tone-orange .metric-icon {
+  background: var(--accent-dark);
+}
+.metric.tone-green {
+  background: #d3eadf;
+}
+.metric.tone-green .metric-icon {
+  background: var(--navy-light);
+}
+.metric.tone-pink {
+  background: #cae4d8;
+}
+.metric.tone-pink .metric-icon {
+  background: var(--navy);
 }
 .metric.tone-purple {
-  background: var(--tone-purple-bg);
+  background: #e4f3ec;
 }
 .metric.tone-purple .metric-icon {
-  background: var(--tone-purple-fg);
+  background: var(--accent-dark);
 }
 .metric.tone-teal {
   background: var(--tone-teal-bg);
