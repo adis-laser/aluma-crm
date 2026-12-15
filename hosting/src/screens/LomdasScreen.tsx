@@ -146,12 +146,12 @@ function LomdaList({
   const clientName = (id?: string | null) =>
     id ? clients.find((c) => c.id === id)?.name ?? "—" : "תבנית (ללא לקוח)";
   const [typeFilter, setTypeFilter] = useState("");
-  const [endingThisMonth, setEndingThisMonth] = useState(preset === "endingThisMonth");
+  const [licensePeriod, setLicensePeriod] = useState<"" | "thisMonth" | "nextMonth">(
+    preset === "endingThisMonth" ? "thisMonth" : ""
+  );
   const [quick, setQuick] = useState<LomdaPreset | null>(
     preset === "active" || preset === "openThisMonth" ? preset : null
   );
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
 
   return (
     <section className="card">
@@ -171,32 +171,35 @@ function LomdaList({
               return !!d && !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
             });
           }
-          if (endingThisMonth) {
+          if (licensePeriod) {
             const now = new Date();
-            const windowStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-            const windowEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+            const targetMonth = licensePeriod === "thisMonth" ? now.getMonth() : now.getMonth() + 1;
+            const target = new Date(now.getFullYear(), targetMonth, 1);
             rows = rows.filter((l) => {
               if (l.status === "לא פעיל" || l.autoRenew) return false;
               const d = l.licenseEndDate ? new Date(l.licenseEndDate) : null;
-              return !!d && !isNaN(d.getTime()) && d >= windowStart && d <= windowEnd;
+              return (
+                !!d &&
+                !isNaN(d.getTime()) &&
+                d.getFullYear() === target.getFullYear() &&
+                d.getMonth() === target.getMonth()
+              );
             });
-          } else {
-            if (dateFrom) rows = rows.filter((l) => l.licenseEndDate && isoToDateInput(l.licenseEndDate) >= dateFrom);
-            if (dateTo) rows = rows.filter((l) => l.licenseEndDate && isoToDateInput(l.licenseEndDate) <= dateTo);
           }
+          const periodLabel = licensePeriod === "nextMonth" ? "רישיונות מסתיימים בחודש הבא" : PRESET_LABEL.endingThisMonth;
           return (
             <>
-              {(quick || endingThisMonth) && (
+              {(quick || licensePeriod) && (
                 <div className="toolbar">
                   <span className="status-pill">
-                    מסנן: {quick ? PRESET_LABEL[quick] : PRESET_LABEL.endingThisMonth}
+                    מסנן: {quick ? PRESET_LABEL[quick] : periodLabel}
                   </span>
                   <button
                     type="button"
                     className="secondary"
                     onClick={() => {
                       setQuick(null);
-                      setEndingThisMonth(false);
+                      setLicensePeriod("");
                     }}
                   >
                     ביטול הסינון
@@ -216,30 +219,15 @@ function LomdaList({
                   </select>
                 </label>
                 <label className="filter">
-                  סיום רישיון מ-
-                  <input
-                    type="date"
-                    value={dateFrom}
-                    disabled={endingThisMonth}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                  />
-                </label>
-                <label className="filter">
-                  עד
-                  <input
-                    type="date"
-                    value={dateTo}
-                    disabled={endingThisMonth}
-                    onChange={(e) => setDateTo(e.target.value)}
-                  />
-                </label>
-                <label className="filter">
-                  <input
-                    type="checkbox"
-                    checked={endingThisMonth}
-                    onChange={(e) => setEndingThisMonth(e.target.checked)}
-                  />
-                  רישיון מסתיים החודש
+                  סיום רישיון
+                  <select
+                    value={licensePeriod}
+                    onChange={(e) => setLicensePeriod(e.target.value as "" | "thisMonth" | "nextMonth")}
+                  >
+                    <option value="">הכול</option>
+                    <option value="thisMonth">חודש נוכחי</option>
+                    <option value="nextMonth">חודש הבא</option>
+                  </select>
                 </label>
               </div>
               {rows.length === 0 ? (
