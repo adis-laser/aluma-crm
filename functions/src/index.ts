@@ -18,7 +18,8 @@ export { api } from "./api";
 
 /** סנכרון מיילים אוטומטי מכל חשבונות Gmail המחוברים, כל 15 דקות. */
 export const gmailSync = onSchedule(
-  { schedule: "every 15 minutes", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  // ברירת המחדל של פונקציה מתוזמנת היא 60 שניות - סנכרון מלא נכשל באמצע, ולכן lastSyncAt לא נשמר.
+  { schedule: "every 15 minutes", timeZone: "Asia/Jerusalem", region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
   async () => {
     await syncAllAccounts();
   }

@@ -616,6 +616,33 @@ type ClientEmail = {
 /** היסטוריית מיילים של הלקוח - מיילים שסונכרנו מ-Gmail לפי תג הלקוח (לקריאה בלבד). */
 function ClientEmailsSection({ clientId }: { clientId: string }) {
   const emails = useApi<ClientEmail[]>(`/clients/${clientId}/emails`);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+
+  function startReply(m: ClientEmail) {
+    setReplyingId(m.id);
+    setReplyText("");
+    setReplyError(null);
+  }
+
+  async function sendReply(m: ClientEmail) {
+    if (!replyText.trim()) return;
+    setReplyBusy(true);
+    setReplyError(null);
+    try {
+      await sendJson("/gmail/reply", "POST", { clientId, emailId: m.id, body: replyText.trim() });
+      setReplyingId(null);
+      setReplyText("");
+      emails.reload();
+    } catch (err) {
+      setReplyError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setReplyBusy(false);
+    }
+  }
+
   return (
     <section className="card">
       <h2>היסטוריית מיילים</h2>
@@ -636,6 +663,33 @@ function ClientEmailsSection({ clientId }: { clientId: string }) {
                     {m.direction === "sent" ? `אל: ${m.to}` : `מאת: ${m.from}`}
                   </div>
                   {m.snippet && <p>{m.snippet}</p>}
+                  {replyingId === m.id ? (
+                    <div className="client-email-reply">
+                      <textarea
+                        rows={4}
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder="כתוב את התשובה..."
+                      />
+                      {replyError && (
+                        <p className="error" role="alert">
+                          {replyError}
+                        </p>
+                      )}
+                      <div className="form-actions">
+                        <button type="button" onClick={() => sendReply(m)} disabled={replyBusy || !replyText.trim()}>
+                          {replyBusy ? "שולח..." : "שליחת תשובה"}
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setReplyingId(null)} disabled={replyBusy}>
+                          ביטול
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" className="secondary" onClick={() => startReply(m)}>
+                      השב
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

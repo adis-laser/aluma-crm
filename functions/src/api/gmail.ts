@@ -101,14 +101,20 @@ gmailRouter.post("/sync", async (req, res) => {
   res.json({ ok: true, ...result });
 });
 
-/** POST /api/gmail/reply - שולח תשובה למייל של ליד מתוך חשבון המשתמש המחובר. */
+/** POST /api/gmail/reply - שולח תשובה למייל של ליד (leadId) או של לקוח (clientId) מתוך חשבון המשתמש המחובר. */
 gmailRouter.post("/reply", async (req, res) => {
-  const { leadId, emailId, body } = req.body ?? {};
-  if (typeof leadId !== "string" || typeof emailId !== "string" || typeof body !== "string" || !body.trim()) {
+  const { leadId, clientId, emailId, body } = req.body ?? {};
+  const parent: { collection: "leads" | "clients"; id: string } | null =
+    typeof leadId === "string"
+      ? { collection: "leads", id: leadId }
+      : typeof clientId === "string"
+        ? { collection: "clients", id: clientId }
+        : null;
+  if (!parent || typeof emailId !== "string" || typeof body !== "string" || !body.trim()) {
     throw new ApiError(400, "חסרים פרטים לשליחת התשובה.");
   }
   if (body.length > 10000) throw new ApiError(400, "התשובה ארוכה מדי.");
-  const result = await sendReply(req.authedUser!.uid, leadId, emailId, body.trim());
+  const result = await sendReply(req.authedUser!.uid, parent, emailId, body.trim());
   res.status(201).json({ ok: true, ...result });
 });
 

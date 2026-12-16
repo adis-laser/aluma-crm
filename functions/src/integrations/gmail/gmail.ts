@@ -356,7 +356,7 @@ function encodeHeaderValue(value: string): string {
  */
 export async function sendReply(
   uid: string,
-  leadId: string,
+  parent: { collection: "leads" | "clients"; id: string },
   emailId: string,
   body: string
 ): Promise<{ id: string }> {
@@ -369,7 +369,7 @@ export async function sendReply(
   }
   const accountEmail = account.email.toLowerCase();
 
-  const emailSnap = await db.collection("leads").doc(leadId).collection("emails").doc(emailId).get();
+  const emailSnap = await db.collection(parent.collection).doc(parent.id).collection("emails").doc(emailId).get();
   if (!emailSnap.exists) throw new ApiError(404, "המייל לא נמצא.");
   const original = emailSnap.data() as {
     subject: string;
@@ -419,7 +419,7 @@ export async function sendReply(
     );
   }
 
-  await db.collection("leads").doc(leadId).collection("emails").doc(json.id).set({
+  await db.collection(parent.collection).doc(parent.id).collection("emails").doc(json.id).set({
     id: json.id,
     gmailId: json.id,
     threadId: json.threadId ?? null,
