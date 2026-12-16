@@ -821,6 +821,33 @@ button.back-button:active:not(:disabled) {
     background: transparent;
   }
 
+  /* כותרת קבוצת סטטוס - צבע הקבוצה נקבע בקוד (inline) */
+  .clients-table .group-row td {
+    padding: 0.8rem 0.75rem;
+    font-size: 1rem;
+    font-weight: 800;
+    background: #f7faf9;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .clients-table .group-row:hover td {
+    background: #eef6f2;
+  }
+
+  .clients-table .group-toggle {
+    display: inline-block;
+    width: 1.1rem;
+    margin-inline-end: 0.25rem;
+  }
+
+  .clients-table .group-count {
+    margin-inline-start: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted, #6b7a76);
+  }
+
   .clients-table .client-status-cell {
     width: auto;
     text-align: left;

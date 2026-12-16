@@ -227,8 +227,17 @@ function MorningCheck({ onApplied }: { onApplied: () => void }) {
   );
 }
 
+/** צבעי הקבוצות ברשימת הלקוחות - לפי סטטוס */
+const CLIENT_GROUP_COLORS: Record<string, string> = {
+  "אונבורדינג לקוח": "#579bfc",
+  פעילים: "#00a66b",
+  "לא פעילים": "#e2445c",
+  ארכיב: "#7c8a86",
+};
+
 function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (client: Client) => void }) {
   const clients = useApi<Client[]>("/clients");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   return (
     <section className="card">
@@ -244,6 +253,15 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
       <Status state={clients}>
         {(allRows) => {
           const rows = [...allRows].sort((a, b) => a.name.localeCompare(b.name, "he"));
+          // קבוצות לפי סטטוס, בסדר CLIENT_STATUSES; בסוף לקוחות בלי סטטוס
+          const groupKeys: string[] = [...CLIENT_STATUSES, ""];
+          const groups = groupKeys
+            .map((key) => ({
+              key,
+              label: key || "ללא סטטוס",
+              items: rows.filter((c) => (c.status || "") === key),
+            }))
+            .filter((g) => g.items.length > 0);
           return rows.length === 0 ? (
             <p className="muted">אין לקוחות להצגה.</p>
           ) : (
@@ -257,27 +275,43 @@ function ClientList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (clien
                 </tr>
               </thead>
               <tbody>
-                {rows.map((c, i) => {
-                  const letter = c.name.trim().charAt(0);
-                  const prevLetter = i > 0 ? rows[i - 1].name.trim().charAt(0) : null;
+                {groups.map((g) => {
+                  const isOpen = !collapsed[g.key];
+                  const color = CLIENT_GROUP_COLORS[g.key] ?? "#7c8a86";
                   return (
-                    <Fragment key={c.id}>
-                      {letter !== prevLetter && (
-                        <tr className="letter-row">
-                          <td colSpan={4}>{letter}</td>
-                        </tr>
-                      )}
-                      <tr className="row-link" onClick={() => onOpen(c)}>
-                        <td className="client-name-cell">
-                          {c.name}
-                          {c.taxId && <span className="task-name-sub" dir="ltr">{c.taxId}</span>}
+                    <Fragment key={g.key || "none"}>
+                      <tr className="group-row" onClick={() => setCollapsed((p) => ({ ...p, [g.key]: !p[g.key] }))}>
+                        <td colSpan={4} style={{ color, borderInlineStart: `4px solid ${color}` }}>
+                          <span className="group-toggle">{isOpen ? "▾" : "▸"}</span>
+                          <span className="group-title">{g.label}</span>
+                          <span className="group-count">{g.items.length} לקוחות</span>
                         </td>
-                        <td className="client-status-cell">{c.status ? <span className="status-pill">{c.status}</span> : null}</td>
-                        <td dir="ltr" className="hide-on-mobile">
-                          {c.taxId}
-                        </td>
-                        <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
                       </tr>
+                      {isOpen &&
+                        g.items.map((c, i) => {
+                          const letter = c.name.trim().charAt(0);
+                          const prevLetter = i > 0 ? g.items[i - 1].name.trim().charAt(0) : null;
+                          return (
+                            <Fragment key={c.id}>
+                              {letter !== prevLetter && (
+                                <tr className="letter-row">
+                                  <td colSpan={4}>{letter}</td>
+                                </tr>
+                              )}
+                              <tr className="row-link" onClick={() => onOpen(c)}>
+                                <td className="client-name-cell">
+                                  {c.name}
+                                  {c.taxId && <span className="task-name-sub" dir="ltr">{c.taxId}</span>}
+                                </td>
+                                <td className="client-status-cell">{c.status ? <span className="status-pill">{c.status}</span> : null}</td>
+                                <td dir="ltr" className="hide-on-mobile">
+                                  {c.taxId}
+                                </td>
+                                <td className="hide-on-mobile">{formatDate(c.createdAt)}</td>
+                              </tr>
+                            </Fragment>
+                          );
+                        })}
                     </Fragment>
                   );
                 })}
