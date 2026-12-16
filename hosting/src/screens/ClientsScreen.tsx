@@ -3,6 +3,7 @@ import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
 import { EmailTagCard } from "./EmailTagCard";
+import { OpenClientHistoryButton } from "./ClientHistory";
 import {
   CustomFieldInputs,
   CustomFieldsManager,
@@ -483,6 +484,10 @@ function ClientDetail({
           שגיאה במחיקה: {deleteError}
         </p>
       )}
+
+      <div className="toolbar">
+        <OpenClientHistoryButton clientId={client.id} label="היסטוריה מלאה של הלקוח" />
+      </div>
 
       <ClientForm client={client} onSaved={setClient} />
 

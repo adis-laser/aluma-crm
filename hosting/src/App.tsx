@@ -10,6 +10,7 @@ import {
 import { auth } from "./firebase";
 import type { Client, Lead, Role } from "./types";
 import { ClientsScreen } from "./screens/ClientsScreen";
+import { ClientHistoryProvider } from "./screens/ClientHistory";
 import { GlobalSearch } from "./screens/GlobalSearch";
 import { DashboardScreen, QuickAddButton, type MetricTarget } from "./screens/DashboardScreen";
 import { LeadsScreen } from "./screens/LeadsScreen";
@@ -508,5 +509,11 @@ export default function App() {
   }, [user]);
 
   if (user === undefined) return <div className="center"><p className="muted">טוען...</p></div>;
-  return user ? <Shell role={role} user={user} /> : <SignIn />;
+  return user ? (
+    <ClientHistoryProvider>
+      <Shell role={role} user={user} />
+    </ClientHistoryProvider>
+  ) : (
+    <SignIn />
+  );
 }

@@ -7,6 +7,7 @@ import {
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
 import { EmailTagCard } from "./EmailTagCard";
+import { OpenClientHistoryButton } from "./ClientHistory";
 import {
   LMS_SYSTEMS,
   LOMDA_STATUSES,
@@ -322,6 +323,7 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
             <button type="button" className="secondary" onClick={onBack}>
               חזרה לרשימה
             </button>
+            {l.clientId && <OpenClientHistoryButton clientId={l.clientId} label="היסטוריית הלקוח" />}
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
           <RenewalCard

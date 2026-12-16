@@ -312,6 +312,101 @@ clientsRouter.delete("/:id/files/:fileId", async (req, res) => {
   res.json({ ok: true });
 });
 
+/**
+ * היסטוריה מלאה של הלקוח במקום אחד, מהחדש לישן: עדכונים, מיילים, קבצים, לומדות,
+ * וגם הערות ומיילים של הליד שממנו הלקוח נוצר (אם הומר).
+ */
+clientsRouter.get("/:id/history", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const db = admin.firestore();
+  const clientRef = db.collection("clients").doc(req.params.id);
+
+  const [updatesSnap, emailsSnap, filesSnap, lomdasSnap, leadsSnap] = await Promise.all([
+    clientRef.collection("updates").get(),
+    clientRef.collection("emails").get(),
+    clientRef.collection("files").get(),
+    db.collection("lomdas").where("clientId", "==", req.params.id).get(),
+    db.collection("leads").where("convertedToClientId", "==", req.params.id).get(),
+  ]);
+
+  type Item = {
+    kind: "update" | "email" | "file" | "lomda" | "leadNote" | "leadEmail";
+    date: string;
+    title: string;
+    text: string | null;
+    by: string | null;
+  };
+  const items: Item[] = [];
+
+  for (const u of serializeDocs(updatesSnap.docs) as Array<Record<string, unknown>>) {
+    items.push({
+      kind: "update",
+      date: String(u.date ?? u.createdAt ?? ""),
+      title: "עדכון",
+      text: (u.text as string) ?? null,
+      by: (u.authorName as string) ?? null,
+    });
+  }
+  for (const m of serializeDocs(emailsSnap.docs) as Array<Record<string, unknown>>) {
+    const direction = m.direction === "sent" ? "נשלח" : "התקבל";
+    items.push({
+      kind: "email",
+      date: String(m.date ?? ""),
+      title: `מייל ${direction}: ${(m.subject as string) || "(ללא נושא)"}`,
+      text: (m.snippet as string) || null,
+      by: (m.from as string) ?? null,
+    });
+  }
+  for (const f of serializeDocs(filesSnap.docs) as Array<Record<string, unknown>>) {
+    items.push({
+      kind: "file",
+      date: String(f.createdAt ?? ""),
+      title: `קובץ: ${(f.name as string) ?? ""}`,
+      text: null,
+      by: (f.authorName as string) ?? null,
+    });
+  }
+  for (const l of serializeDocs(lomdasSnap.docs) as Array<Record<string, unknown>>) {
+    const start = String(l.licenseStartDate ?? "").slice(0, 10);
+    const end = String(l.licenseEndDate ?? "").slice(0, 10);
+    items.push({
+      kind: "lomda",
+      date: String(l.licenseStartDate ?? l.createdAt ?? ""),
+      title: `לומדה: ${(l.type as string) ?? ""}`,
+      text: `רישיון ${start} עד ${end} · סטטוס: ${(l.status as string) ?? "-"}`,
+      by: null,
+    });
+  }
+  for (const leadDoc of leadsSnap.docs) {
+    const leadName = String(leadDoc.data().companyName ?? "");
+    const [notesSnap, leadEmailsSnap] = await Promise.all([
+      leadDoc.ref.collection("notes").get(),
+      leadDoc.ref.collection("emails").get(),
+    ]);
+    for (const n of serializeDocs(notesSnap.docs) as Array<Record<string, unknown>>) {
+      items.push({
+        kind: "leadNote",
+        date: String(n.createdAt ?? ""),
+        title: `הערה מהליד ${leadName}`,
+        text: (n.text as string) ?? null,
+        by: (n.authorName as string) ?? null,
+      });
+    }
+    for (const m of serializeDocs(leadEmailsSnap.docs) as Array<Record<string, unknown>>) {
+      items.push({
+        kind: "leadEmail",
+        date: String(m.date ?? ""),
+        title: `מייל מהליד ${leadName}: ${(m.subject as string) || "(ללא נושא)"}`,
+        text: (m.snippet as string) || null,
+        by: (m.from as string) ?? null,
+      });
+    }
+  }
+
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  res.json(items.slice(0, 500));
+});
+
 /** מיילים שסונכרנו מ-Gmail ושייכים ללקוח (או שנשלחו אליו בתג הלקוח), מהחדש לישן. */
 clientsRouter.get("/:id/emails", async (req, res) => {
   await findOr404("clients", req.params.id);

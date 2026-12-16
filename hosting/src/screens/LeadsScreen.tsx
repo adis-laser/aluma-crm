@@ -37,6 +37,7 @@ import {
   useCustomFieldDefs,
   type CustomValues,
 } from "./CustomFields";
+import { OpenClientHistoryButton } from "./ClientHistory";
 
 function formatDateTime(iso?: string | null): string {
   if (!iso) return "—";
@@ -381,6 +382,7 @@ function LeadForm({
           הליד הומר ללקוח "{convertedClientName}" - אפשר למצוא אותו בלשונית "לקוחות".
         </p>
       )}
+      {convertedClientId && <OpenClientHistoryButton clientId={convertedClientId} label="היסטוריית הלקוח" />}
       {lead && !convertedClientId && !converting && (
         <button type="button" className="btn-cta-green" onClick={() => setConverting(true)}>
           ✓ המר ללקוח

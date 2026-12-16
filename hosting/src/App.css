@@ -821,7 +821,85 @@ button.back-button:active:not(:disabled) {
     background: transparent;
   }
 
-  /* שדות מותאמים: ניהול השדות מתחת לטופס */
+  /* היסטוריית לקוח מלאה - חלונית מעל המסך */
+.history-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 30, 26, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.history-panel {
+  background: #fff;
+  border-radius: 14px;
+  width: min(760px, 100%);
+  padding: 1rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.history-filters button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history-item {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eef2f0;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.history-kind {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #e8f6ef;
+  color: #0f7b3a;
+}
+
+.history-kind.kind-lomda {
+  background: #e7efff;
+  color: #2a55b8;
+}
+
+.history-kind.kind-file {
+  background: #f1eefc;
+  color: #5b3bb5;
+}
+
+.history-kind.kind-leadNote,
+.history-kind.kind-leadEmail {
+  background: #fff4e5;
+  color: #9a5a00;
+}
+
+/* שדות מותאמים: ניהול השדות מתחת לטופס */
 .custom-fields-manage {
   margin-top: 0.75rem;
   padding: 0.6rem 0.8rem;
