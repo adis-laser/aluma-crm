@@ -97,7 +97,8 @@ gmailRouter.get("/status", async (req, res) => {
 
 /** POST /api/gmail/sync - סנכרון ידני של החשבון של המשתמש המחובר. */
 gmailRouter.post("/sync", async (req, res) => {
-  const result = await syncAccount(req.authedUser!.uid);
+  // הכפתור ידני ושרת ה-API נסגר מוקדם יותר מהפונקציה המתוזמנת: תקציב קצר, והשאר ייעשה בהמשך.
+  const result = await syncAccount(req.authedUser!.uid, 40_000);
   res.json({ ok: true, ...result });
 });
 

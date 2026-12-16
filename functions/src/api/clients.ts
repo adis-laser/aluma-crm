@@ -4,6 +4,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { sendEmail } from "../integrations/email/client";
 import { findMorningClientByTaxId, type MorningClientInfo } from "../integrations/morning/client";
 import { ensureMorningClient } from "../integrations/morning/sync";
+import { canSendFromScope, sendNewMail } from "../integrations/gmail/gmail";
 import type { Client } from "../types/client";
 import { requireRole } from "./auth";
 import {
@@ -452,6 +453,36 @@ clientsRouter.post("/:id/send-email", async (req, res) => {
     throw new ApiError(400, "נושא ותוכן המייל נדרשים.");
   }
 
+  // אם חשבון Gmail של המשתמש מחובר עם הרשאת שליחה - שולחים דרכו, והמייל נשמר ב"היסטוריית מיילים" של הלקוח.
+  const gmailSnap = await admin.firestore().collection("gmailAccounts").doc(req.authedUser!.uid).get();
+  if (gmailSnap.exists && canSendFromScope((gmailSnap.data() as { scope?: string }).scope)) {
+    const sent = await sendNewMail(req.authedUser!.uid, client.contactEmail, subject, text);
+    const emailRef = admin.firestore().collection("clients").doc(req.params.id).collection("emails").doc(sent.id);
+    const emailData = {
+      id: sent.id,
+      gmailId: sent.id,
+      threadId: sent.threadId,
+      messageId: null,
+      subject,
+      from: sent.accountEmail,
+      to: client.contactEmail,
+      cc: "",
+      date: new Date().toISOString(),
+      snippet: text.slice(0, 200),
+      body: text,
+      direction: "sent",
+      accountEmail: sent.accountEmail,
+      source: "crm",
+      createdAt: Timestamp.now(),
+      createdAuthorName: req.authedUser?.name ?? null,
+      createdAuthorEmail: req.authedUser?.email ?? null,
+    };
+    await emailRef.set(emailData);
+    res.status(201).json(serialize(emailData));
+    return;
+  }
+
+  // ללא חיבור Gmail עם הרשאת שליחה - שליחה דרך שרת המייל הישן, עם תיעוד ביומן העדכונים.
   await sendEmail({ to: client.contactEmail, subject, text });
 
   const ref = admin.firestore().collection("clients").doc(req.params.id).collection("updates").doc();
