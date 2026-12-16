@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
+import { setPendingEmailFocus } from "../emailFocus";
 import type { Lead } from "../types";
 
 interface NotificationItem {
@@ -7,6 +8,7 @@ interface NotificationItem {
   kind: "email";
   leadId: string;
   leadName: string;
+  emailId?: string;
   subject: string;
   from: string;
   date: string | null;
@@ -52,6 +54,7 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
     setOpen(false);
     try {
       const lead = await apiFetch<Lead>(`/leads/${item.leadId}`);
+      setPendingEmailFocus(item.emailId ?? null);
       onOpenLead(lead);
     } catch {
       // ליד שנמחק או שגיאת רשת - נשארים במסך הנוכחי
@@ -109,12 +112,16 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
             zIndex: 50,
           }}
         >
+          <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #eef2f0" }}>
+            מיילים חדשים שנכנסו ללידים
+          </div>
           {data && data.items.length === 0 && <p style={{ padding: 12, margin: 0 }}>אין התראות עדיין.</p>}
           {data?.items.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => openItem(item)}
+              title="פתיחת הליד והמייל"
               style={{
                 display: "block",
                 width: "100%",
@@ -127,10 +134,12 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
                 overflowWrap: "anywhere",
               }}
             >
-              <div style={{ fontWeight: 600 }}>{item.leadName || "ליד"}</div>
-              <div style={{ fontSize: "0.9em" }}>{item.subject || "(ללא נושא)"}</div>
+              <div style={{ fontSize: "0.85em", color: "#555" }}>
+                מייל חדש לליד: <span style={{ fontWeight: 600, color: "#222" }}>{item.leadName || "ליד ללא שם"}</span>
+              </div>
+              <div style={{ fontWeight: 600, marginTop: 2 }}>{item.subject || "(ללא נושא)"}</div>
               <div dir="ltr" style={{ fontSize: "0.8em", color: "#777", textAlign: "right" }}>
-                {item.from}
+                מאת: {item.from}
               </div>
               <div style={{ fontSize: "0.75em", color: "#999" }}>{new Date(item.createdAt).toLocaleString("he-IL")}</div>
             </button>

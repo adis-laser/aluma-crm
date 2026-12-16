@@ -1,6 +1,7 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { apiFetch } from "../api";
+import { clearPendingEmailFocus, peekPendingEmailFocus } from "../emailFocus";
 import { storage } from "../firebase";
 import {
   LEAD_SOURCES,
@@ -807,6 +808,12 @@ function LeadFiles({ leadId }: { leadId: string }) {
 /** מיילים של הליד מ-Gmail. כל משתמש מחבר את החשבון שלו; הסנכרון שולף מיילים שמזכירים את כתובת הליד. */
 function LeadEmailsSection({ leadId }: { leadId: string }) {
   const emails = useApi<LeadEmail[]>(`/leads/${leadId}/emails`);
+  // מייל שנפתח מהתראה: מגללים אליו ומדגישים אותו פעם אחת
+  const [focusId] = useState<string | null>(() => peekPendingEmailFocus());
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  // ברירת מחדל: מציגים רק את המייל האחרון, והיסטוריה מלאה נפתחת בכפתור. מהתראה - מציגים הכול כדי שהמייל יימצא.
+  const [showAll, setShowAll] = useState<boolean>(() => peekPendingEmailFocus() !== null);
+  const shownEmails = emails.data ? (showAll ? emails.data : emails.data.slice(0, 1)) : [];
   const [tag, setTag] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [replyingId, setReplyingId] = useState<string | null>(null);
@@ -897,6 +904,17 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
       setError(err instanceof Error ? err.message : String(err));
     }
   }
+
+  useEffect(() => {
+    if (!focusId || !emails.data) return;
+    const el = document.getElementById(`lead-email-${focusId}`);
+    clearPendingEmailFocus();
+    if (!el) return;
+    setHighlightId(focusId);
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setHighlightId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [focusId, emails.data]);
 
   useEffect(() => {
     apiFetch<{ tag: string }>(`/leads/${leadId}/email-tag`, { method: "POST" })
@@ -1035,11 +1053,14 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
       {emails.data && emails.data.length === 0 && <p>אין מיילים שמורים לליד הזה.</p>}
       {emails.data && emails.data.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {emails.data.map((m) => (
+          {shownEmails.map((m) => (
             <div
               key={m.id}
+              id={`lead-email-${m.id}`}
               style={{
-                border: "1px solid #e3e8e6",
+                border: highlightId === m.id ? "2px solid #2e7d5b" : "1px solid #e3e8e6",
+                background: highlightId === m.id ? "#eef8f2" : undefined,
+                transition: "background 0.3s",
                 borderRadius: 10,
                 padding: "10px 12px",
                 minWidth: 0,
@@ -1106,6 +1127,11 @@ function LeadEmailsSection({ leadId }: { leadId: string }) {
               )}
             </div>
           ))}
+          {emails.data.length > 1 && (
+            <button type="button" className="secondary" onClick={() => setShowAll((s) => !s)}>
+              {showAll ? "הסתרת ההיסטוריה" : `הצגת עוד היסטוריה (${emails.data.length - 1})`}
+            </button>
+          )}
         </div>
       )}
     </section>

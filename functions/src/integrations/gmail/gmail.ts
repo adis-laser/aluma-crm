@@ -241,6 +241,10 @@ export async function syncAccount(uid: string, budgetMs = SYNC_BUDGET_MS): Promi
   }
 
   const { index, clientIndex, names, tags } = await leadEmailIndex();
+  // כתובת החשבון עצמו (למשל adis@...) לא משמשת לשיוך: היא מופיעה בכל מייל שהחשבון שולח או מקבל,
+  // ואם רשומת ליד נשמרה איתה, כל מייל כזה היה נכנס לליד הזה ומייצר התראה.
+  index.delete(accountEmail);
+  clientIndex.delete(accountEmail);
   const [localPart, domainPart] = accountEmail.split("@");
   const tagAddress = (tag: string) => `${localPart}+${tag}@${domainPart}`;
   const addresses = [...index.keys(), ...clientIndex.keys(), ...[...tags.keys()].map(tagAddress)];
