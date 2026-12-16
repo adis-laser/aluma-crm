@@ -30,6 +30,13 @@ import {
   useSubmit,
   type FormFieldElement,
 } from "./common";
+import {
+  CustomFieldInputs,
+  CustomFieldsManager,
+  customValuesToPayload,
+  useCustomFieldDefs,
+  type CustomValues,
+} from "./CustomFields";
 
 function formatDateTime(iso?: string | null): string {
   if (!iso) return "—";
@@ -310,6 +317,8 @@ function LeadForm({
     followUpDate: isoToDateInput(lead?.followUpDate),
   });
   const save = useSubmit();
+  const defs = useCustomFieldDefs("leads");
+  const [custom, setCustom] = useState<CustomValues>(() => ({ ...(lead?.customFields ?? {}) }));
 
   const set = (key: keyof LeadValues) => (e: ChangeEvent<FormFieldElement>) => {
     const value = e.target.value;
@@ -327,6 +336,7 @@ function LeadForm({
       source: values.source,
       status: values.status,
       followUpDate: dateInputToIso(values.followUpDate),
+      customFields: customValuesToPayload(custom),
     };
     save.submit(async () => {
       if (lead) await sendJson<Lead>(`/leads/${lead.id}`, "PATCH", payload);
@@ -438,8 +448,10 @@ function LeadForm({
           תאריך פולואפ
           <input type="date" value={values.followUpDate} onChange={set("followUpDate")} />
         </label>
+        <CustomFieldInputs defs={defs.data ?? []} values={custom} onChange={setCustom} />
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
+      <CustomFieldsManager entity="leads" defs={defs.data ?? []} onChanged={defs.reload} />
     </section>
     {lead && <LeadNotesSection leadId={lead.id} />}
     {lead && <LeadQuoteCard lead={lead} />}

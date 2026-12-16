@@ -312,6 +312,20 @@ clientsRouter.delete("/:id/files/:fileId", async (req, res) => {
   res.json({ ok: true });
 });
 
+/** מיילים שסונכרנו מ-Gmail ושייכים ללקוח (או שנשלחו אליו בתג הלקוח), מהחדש לישן. */
+clientsRouter.get("/:id/emails", async (req, res) => {
+  await findOr404("clients", req.params.id);
+  const snap = await admin
+    .firestore()
+    .collection("clients")
+    .doc(req.params.id)
+    .collection("emails")
+    .orderBy("date", "desc")
+    .limit(200)
+    .get();
+  res.json(serializeDocs(snap.docs));
+});
+
 /** עדכונים חופשיים עם תאריך על הלקוח (יומן מעקב), מהחדש לישן. */
 clientsRouter.get("/:id/updates", async (req, res) => {
   await findOr404("clients", req.params.id);

@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { ErrorRequestHandler } from "express";
 import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
+import { customFieldsRouter } from "./customFields";
 import { dashboardRouter } from "./dashboard";
 import { gmailRouter } from "./gmail";
 import { notificationsRouter } from "./notifications";
@@ -35,6 +36,7 @@ app.use("/api/price-list", priceListRouter);
 app.use("/api/quotes", quotesRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/custom-fields", customFieldsRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ApiError) {

@@ -3,6 +3,13 @@ import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage
 import { apiFetch } from "../api";
 import { storage } from "../firebase";
 import { EmailTagCard } from "./EmailTagCard";
+import {
+  CustomFieldInputs,
+  CustomFieldsManager,
+  customValuesToPayload,
+  useCustomFieldDefs,
+  type CustomValues,
+} from "./CustomFields";
 import type {
   Client,
   ClientFile,
@@ -352,6 +359,8 @@ function ClientForm({
     contactEmail: client?.contactEmail ?? "",
   });
   const save = useSubmit();
+  const defs = useCustomFieldDefs("clients");
+  const [custom, setCustom] = useState<CustomValues>(() => ({ ...(client?.customFields ?? {}) }));
 
   const set = (key: keyof ClientValues) => (e: ChangeEvent<FormFieldElement>) => {
     const value = e.target.value;
@@ -367,6 +376,7 @@ function ClientForm({
       subscriptionStatus: values.subscriptionStatus || null,
       mainPhone: emptyToNull(values.mainPhone),
       contactEmail: emptyToNull(values.contactEmail),
+      customFields: customValuesToPayload(custom),
     };
     save.submit(async () => {
       const saved = client
@@ -418,8 +428,10 @@ function ClientForm({
           אימייל ליצירת קשר
           <input type="email" dir="ltr" value={values.contactEmail} onChange={set("contactEmail")} />
         </label>
+        <CustomFieldInputs defs={defs.data ?? []} values={custom} onChange={setCustom} />
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />
       </form>
+      <CustomFieldsManager entity="clients" defs={defs.data ?? []} onChanged={defs.reload} />
     </section>
   );
 }
@@ -477,6 +489,8 @@ function ClientDetail({
       <SendEmailCard client={client} onSent={() => updates.reload()} />
 
       <EmailTagCard kind="clients" id={client.id} />
+
+      <ClientEmailsSection clientId={client.id} />
 
       <section className="card">
         <h2>לומדות הלקוח</h2>
@@ -581,6 +595,49 @@ function ClientDetail({
         <Status state={updates}>{(rows) => <ClientUpdateLog rows={rows} />}</Status>
       </section>
     </>
+  );
+}
+
+type ClientEmail = {
+  id: string;
+  subject: string;
+  from: string;
+  to: string;
+  date: string | null;
+  snippet: string;
+  direction: "sent" | "received";
+};
+
+/** היסטוריית מיילים של הלקוח - מיילים שסונכרנו מ-Gmail לפי תג הלקוח (לקריאה בלבד). */
+function ClientEmailsSection({ clientId }: { clientId: string }) {
+  const emails = useApi<ClientEmail[]>(`/clients/${clientId}/emails`);
+  return (
+    <section className="card">
+      <h2>היסטוריית מיילים</h2>
+      <Status state={emails}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">אין מיילים שמורים ללקוח. מיילים שנשלחים או מגיעים לכתובת התג של הלקוח יופיעו כאן אחרי הסנכרון.</p>
+          ) : (
+            <ul className="client-email-list">
+              {rows.map((m) => (
+                <li key={m.id}>
+                  <div className="client-email-head">
+                    <span className="status-pill">{m.direction === "sent" ? "נשלח" : "התקבל"}</span>
+                    <span className="muted">{formatDate(m.date)}</span>
+                  </div>
+                  <strong>{m.subject || "(ללא נושא)"}</strong>
+                  <div className="muted" dir="ltr">
+                    {m.direction === "sent" ? `אל: ${m.to}` : `מאת: ${m.from}`}
+                  </div>
+                  {m.snippet && <p>{m.snippet}</p>}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Status>
+    </section>
   );
 }
 

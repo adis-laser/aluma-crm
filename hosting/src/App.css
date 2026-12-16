@@ -821,7 +821,61 @@ button.back-button:active:not(:disabled) {
     background: transparent;
   }
 
-  /* כותרת קבוצת סטטוס - צבע הקבוצה נקבע בקוד (inline) */
+  /* שדות מותאמים: ניהול השדות מתחת לטופס */
+.custom-fields-manage {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed #c9d8d1;
+  border-radius: 10px;
+  background: #fafcfb;
+}
+
+.custom-fields-manage summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.custom-fields-manage .custom-field-add {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.custom-field-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.custom-field-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+
+/* היסטוריית מיילים של לקוח */
+.client-email-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.client-email-list li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eef2f0;
+}
+
+.client-email-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+/* כותרת קבוצת סטטוס - צבע הקבוצה נקבע בקוד (inline) */
   .clients-table .group-row td {
     padding: 0.8rem 0.75rem;
     font-size: 1rem;

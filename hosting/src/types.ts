@@ -93,6 +93,8 @@ export interface Lead {
   notes?: string | null;
   followUpDate?: string | null;
   convertedToClientId?: string | null;
+  /** שדות מותאמים: מזהה הגדרה -> ערך. */
+  customFields?: Record<string, string> | null;
   createdAt: string;
 }
 
@@ -108,6 +110,8 @@ export interface Client {
   mainPhone?: string | null;
   contactEmail?: string | null;
   sourceLeadId?: string | null;
+  /** שדות מותאמים: מזהה הגדרה -> ערך. */
+  customFields?: Record<string, string> | null;
   createdAt: string;
 }
 
