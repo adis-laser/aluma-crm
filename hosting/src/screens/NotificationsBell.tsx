@@ -42,14 +42,21 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
     return () => clearInterval(timer);
   }, []);
 
+  // סגירת הרשימה: ההתראות שהוצגו נחשבות כנקראות ונעלמות מהרשימה
+  async function closePanel() {
+    setOpen(false);
+    setData((d) => (d ? { ...d, unread: 0, items: [] } : d));
+    await apiFetch("/notifications/read", { method: "POST" }).catch(() => undefined);
+  }
+
   // סוגרים את הרשימה בלחיצה מחוץ לה או במקש Esc
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) closePanel();
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closePanel();
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKey);
@@ -59,18 +66,17 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
     };
   }, [open]);
 
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (next) load();
-    if (next && data && data.unread > 0) {
-      setData({ ...data, unread: 0 });
-      await apiFetch("/notifications/read", { method: "POST" }).catch(() => undefined);
+  function toggle() {
+    if (open) {
+      closePanel();
+    } else {
+      setOpen(true);
+      load();
     }
   }
 
   async function openItem(item: NotificationItem) {
-    setOpen(false);
+    closePanel();
     try {
       const lead = await apiFetch<Lead>(`/leads/${item.leadId}`);
       setPendingEmailFocus(item.emailId ?? null);
@@ -134,7 +140,7 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
           <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #eef2f0" }}>
             מיילים חדשים שנכנסו ללידים
           </div>
-          {data && data.items.length === 0 && <p style={{ padding: 12, margin: 0 }}>אין התראות עדיין.</p>}
+          {data && data.items.length === 0 && <p style={{ padding: 12, margin: 0 }}>אין התראות חדשות.</p>}
           {data?.items.map((item) => (
             <button
               key={item.id}

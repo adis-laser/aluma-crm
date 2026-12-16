@@ -15,16 +15,16 @@ notificationsRouter.get("/", async (req, res) => {
   const readSnap = await db.collection("notificationReads").doc(uid).get();
   const lastSeen = readSnap.data()?.lastSeenAt as admin.firestore.Timestamp | undefined;
 
+  // רק התראות שלא נסגרו עדיין: אחרי שסוגרים את הרשימה הן נעלמות (POST /read).
   const snap = await db.collection("notifications").orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
-  const items = snap.docs.map((d) => {
-    const data = d.data();
-    const createdAt = (data.createdAt as admin.firestore.Timestamp).toDate();
-    return { ...data, id: d.id, createdAt: createdAt.toISOString() };
-  });
-  const unread = lastSeen
-    ? items.filter((i) => new Date(i.createdAt).getTime() > lastSeen.toMillis()).length
-    : items.length;
-  res.json({ unread, items });
+  const items = snap.docs
+    .map((d) => {
+      const data = d.data();
+      const createdAt = (data.createdAt as admin.firestore.Timestamp).toDate();
+      return { ...data, id: d.id, createdAt: createdAt.toISOString() };
+    })
+    .filter((i) => !lastSeen || new Date(i.createdAt).getTime() > lastSeen.toMillis());
+  res.json({ unread: items.length, items });
 });
 
 notificationsRouter.post("/read", async (req, res) => {
