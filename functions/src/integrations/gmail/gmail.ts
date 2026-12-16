@@ -302,7 +302,9 @@ export async function syncAccount(uid: string, budgetMs = SYNC_BUDGET_MS): Promi
       continue;
     }
 
-    const direction = addressesIn(from).includes(accountEmail) ? "sent" : "received";
+    // מייל שנשלח מהכינוי service@ נחשב יוצא גם הוא
+    const fromAddresses = addressesIn(from);
+    const direction = fromAddresses.includes(accountEmail) || fromAddresses.includes(SERVICE_SENDER) ? "sent" : "received";
     const data = {
       id: meta.id,
       gmailId: meta.id,
@@ -374,6 +376,46 @@ function encodeHeaderValue(value: string): string {
   return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
 }
 
+/** כתובת השולח של תשובות מהמערכת (כינוי ב-Gmail של החשבון). */
+const SERVICE_SENDER = "service@hadrachot.co.il";
+const SERVICE_SENDER_NAME = "אלומה בטיחות ופיתוח הדרכות";
+/** תמונת החתימה (שם + כתובות + לוגו), מאורחת באתר. */
+const SIGNATURE_IMAGE_URL = "https://aluma-crm.web.app/email/signature.png";
+const SIGNATURE_TEXT = "בברכה,\nצוות אלומה\nadis@hadrachot.co.il\nwww.hadrachot.co.il";
+
+function base64Wrapped(text: string): string {
+  return Buffer.from(text, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n");
+}
+
+/** גוף מייל בשתי גרסאות (טקסט ו-HTML) עם חתימה. */
+function replyMime(body: string): { contentType: string; payload: string } {
+  const boundary = `aluma-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  const escaped = body
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\n/g, "<br>");
+  const html =
+    `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:14px">${escaped}<br><br>` +
+    `<img src="${SIGNATURE_IMAGE_URL}" alt="חתימה" width="278"></div>`;
+  const text = `${body}\n\n${SIGNATURE_TEXT}`;
+  const payload = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Wrapped(text),
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Wrapped(html),
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+  return { contentType: `multipart/alternative; boundary="${boundary}"`, payload };
+}
+
 /**
  * שולח תשובה למייל של ליד מתוך חשבון המשתמש המחובר, בתוך אותו שרשור.
  * התשובה נשמרת בליד כמייל יוצא.
@@ -417,16 +459,16 @@ export async function sendReply(
 
   const cleanSubject = (original.subject ?? "").trim();
   const subject = /^re:/i.test(cleanSubject) ? cleanSubject : `Re: ${cleanSubject}`;
+  const mime = replyMime(body);
   const headers = [
+    `From: ${encodeHeaderValue(SERVICE_SENDER_NAME)} <${SERVICE_SENDER}>`,
     `To: ${recipient}`,
     `Subject: ${encodeHeaderValue(subject)}`,
     "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
+    `Content-Type: ${mime.contentType}`,
   ];
   if (messageId) headers.push(`In-Reply-To: ${messageId}`, `References: ${messageId}`);
-  const encodedBody = Buffer.from(body, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n");
-  const raw = Buffer.from(`${headers.join("\r\n")}\r\n\r\n${encodedBody}`, "utf8").toString("base64url");
+  const raw = Buffer.from(`${headers.join("\r\n")}\r\n\r\n${mime.payload}`, "utf8").toString("base64url");
 
   // שרשור Gmail תקף רק בחשבון שבו המייל נמצא.
   const threadId = original.accountEmail === accountEmail ? original.threadId ?? undefined : undefined;
@@ -449,7 +491,7 @@ export async function sendReply(
     threadId: json.threadId ?? null,
     messageId: null,
     subject,
-    from: accountEmail,
+    from: SERVICE_SENDER,
     to: recipient,
     cc: "",
     date: new Date().toISOString(),
