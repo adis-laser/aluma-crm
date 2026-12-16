@@ -144,12 +144,15 @@ function addressesIn(text: string): string[] {
 /** מפה: כתובת מייל של ליד -> מזהי הלידים שמשויכים אליה, ומפה של מזהה ליד -> שם החברה. */
 async function leadEmailIndex(): Promise<{
   index: Map<string, string[]>;
+  clientIndex: Map<string, string[]>;
   names: Map<string, string>;
   tags: Map<string, string>;
 }> {
   const db = admin.firestore();
   const snap = await db.collection("leads").get();
   const index = new Map<string, string[]>();
+  // כתובת איש הקשר של לקוח -> מזהי הלקוחות (מייל שנשלח/הגיע לכתובת הזו משויך ללקוח)
+  const clientIndex = new Map<string, string[]>();
   const names = new Map<string, string>();
   // תג מייל -> נתיב היעד (leads/..., clients/..., lomdas/...). הכתובת "חשבון+תג@domain" משייכת מייל ליעד הזה.
   const tags = new Map<string, string>();
@@ -158,6 +161,13 @@ async function leadEmailIndex(): Promise<{
     for (const doc of other.docs) {
       const tag = doc.data().emailTag;
       if (typeof tag === "string" && tag) tags.set(tag, `${collection}/${doc.id}`);
+      if (collection === "clients") {
+        for (const address of addressesIn(String(doc.data().contactEmail ?? ""))) {
+          const list = clientIndex.get(address) ?? [];
+          if (!list.includes(doc.id)) list.push(doc.id);
+          clientIndex.set(address, list);
+        }
+      }
     }
   }
   for (const doc of snap.docs) {
@@ -171,7 +181,7 @@ async function leadEmailIndex(): Promise<{
       index.set(address, list);
     }
   }
-  return { index, names, tags };
+  return { index, clientIndex, names, tags };
 }
 
 /** שאילתת Gmail שמביאה מיילים שבהם מופיעה אחת מהכתובות (מ/אל/עותק/מוסתר). */
@@ -228,10 +238,10 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
     throw err;
   }
 
-  const { index, names, tags } = await leadEmailIndex();
+  const { index, clientIndex, names, tags } = await leadEmailIndex();
   const [localPart, domainPart] = accountEmail.split("@");
   const tagAddress = (tag: string) => `${localPart}+${tag}@${domainPart}`;
-  const addresses = [...index.keys(), ...[...tags.keys()].map(tagAddress)];
+  const addresses = [...index.keys(), ...clientIndex.keys(), ...[...tags.keys()].map(tagAddress)];
   // סנכרון ראשון (בלי lastSyncAt) שולף היסטוריה - לא שולחים עליה התראות, רק מסנכרון שוטף.
   const notify = Boolean(account.lastSyncAt);
   const afterSeconds = account.lastSyncAt
@@ -262,6 +272,7 @@ export async function syncAccount(uid: string): Promise<SyncResult> {
     const targets = new Set<string>();
     for (const a of participants) {
       for (const leadId of index.get(a) ?? []) targets.add(`leads/${leadId}`);
+      for (const clientId of clientIndex.get(a) ?? []) targets.add(`clients/${clientId}`);
       // כתובת תג של החשבון הזה: "חשבון+תג@domain"
       const plus = a.indexOf("+");
       if (plus > 0) {
