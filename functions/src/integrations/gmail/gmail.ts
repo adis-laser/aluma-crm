@@ -379,8 +379,8 @@ function encodeHeaderValue(value: string): string {
 /** כתובת השולח של תשובות מהמערכת (כינוי ב-Gmail של החשבון). */
 const SERVICE_SENDER = "service@hadrachot.co.il";
 const SERVICE_SENDER_NAME = "אלומה בטיחות ופיתוח הדרכות";
-/** תמונת החתימה (שם + כתובות + לוגו), מאורחת באתר. */
-const SIGNATURE_IMAGE_URL = "https://aluma-crm.web.app/email/signature.png";
+/** לוגו החתימה (PNG שקוף), מאורח באתר. */
+const SIGNATURE_IMAGE_URL = "https://aluma-crm.web.app/email/aluma-logo.png";
 const SIGNATURE_TEXT = "בברכה,\nצוות אלומה\nadis@hadrachot.co.il\nwww.hadrachot.co.il";
 
 function base64Wrapped(text: string): string {
@@ -397,7 +397,10 @@ function replyMime(body: string): { contentType: string; payload: string } {
     .replace(/\n/g, "<br>");
   const html =
     `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:14px">${escaped}<br><br>` +
-    `<img src="${SIGNATURE_IMAGE_URL}" alt="חתימה" width="278"></div>`;
+    `בברכה,<br><b>צוות אלומה</b><br>` +
+    `<a href="mailto:adis@hadrachot.co.il">adis@hadrachot.co.il</a><br>` +
+    `<a href="https://www.hadrachot.co.il">www.hadrachot.co.il</a><br><br>` +
+    `<img src="${SIGNATURE_IMAGE_URL}" alt="אלומה בטיחות ופיתוח הדרכות" width="180"></div>`;
   const text = `${body}\n\n${SIGNATURE_TEXT}`;
   const payload = [
     `--${boundary}`,
