@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api";
 import { setPendingEmailFocus } from "../emailFocus";
 import type { Lead } from "../types";
@@ -26,6 +26,7 @@ const POLL_MS = 60_000;
 export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => void }) {
   const [data, setData] = useState<NotificationsResponse | null>(null);
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   async function load() {
     try {
@@ -41,9 +42,27 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
     return () => clearInterval(timer);
   }, []);
 
+  // סוגרים את הרשימה בלחיצה מחוץ לה או במקש Esc
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   async function toggle() {
     const next = !open;
     setOpen(next);
+    if (next) load();
     if (next && data && data.unread > 0) {
       setData({ ...data, unread: 0 });
       await apiFetch("/notifications/read", { method: "POST" }).catch(() => undefined);
@@ -64,7 +83,7 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
   const unread = data?.unread ?? 0;
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={wrapRef} style={{ position: "relative" }}>
       <button
         type="button"
         className="secondary"
