@@ -659,7 +659,7 @@ function ClientEmailsSection({ clientId }: { clientId: string }) {
                     <span className="muted">{formatDate(m.date)}</span>
                   </div>
                   <strong>{m.subject || "(ללא נושא)"}</strong>
-                  <div className="muted" dir="ltr">
+                  <div className="muted">
                     {m.direction === "sent" ? `אל: ${m.to}` : `מאת: ${m.from}`}
                   </div>
                   {m.snippet && <p>{m.snippet}</p>}

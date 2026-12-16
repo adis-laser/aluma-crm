@@ -858,6 +858,13 @@ button.back-button:active:not(:disabled) {
   list-style: none;
   padding: 0;
   margin: 0;
+  direction: rtl;
+  text-align: right;
+}
+
+.history-panel {
+  direction: rtl;
+  text-align: right;
 }
 
 .history-item {
@@ -938,6 +945,13 @@ button.back-button:active:not(:disabled) {
   list-style: none;
   padding: 0;
   margin: 0;
+  direction: rtl;
+  text-align: right;
+}
+
+.client-email-list p {
+  margin: 0.25rem 0 0;
+  text-align: right;
 }
 
 .client-email-list li {
