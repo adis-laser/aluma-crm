@@ -365,14 +365,19 @@ function LeadForm({
     <section className="card">
       <div className="section-head">
         <h2>{lead ? "עריכת ליד" : "ליד חדש"}</h2>
-        <div className="toolbar">
-          {lead && (
-            <button type="button" className="danger" onClick={onDelete} disabled={deleting}>
-              {deleting ? "מוחק..." : "מחיקת ליד"}
+      </div>
+      {lead && (
+        <div className="lead-actions">
+          <button type="button" className="danger lead-action-btn" onClick={onDelete} disabled={deleting}>
+            {deleting ? "מוחק..." : "מחיקת ליד"}
+          </button>
+          {!convertedClientId && !converting && (
+            <button type="button" className="btn-cta-green lead-action-btn" onClick={() => setConverting(true)}>
+              ✓ המר ללקוח
             </button>
           )}
         </div>
-      </div>
+      )}
       {deleteError && (
         <p className="error" role="alert">
           שגיאה במחיקה: {deleteError}
@@ -384,11 +389,6 @@ function LeadForm({
         </p>
       )}
       {convertedClientId && <OpenClientHistoryButton clientId={convertedClientId} label="היסטוריית הלקוח" />}
-      {lead && !convertedClientId && !converting && (
-        <button type="button" className="btn-cta-green" onClick={() => setConverting(true)}>
-          ✓ המר ללקוח
-        </button>
-      )}
       {lead && converting && !convertedClientId && (
         <ConvertToClientForm
           lead={lead}
