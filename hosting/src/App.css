@@ -1942,95 +1942,6 @@ th {
   font-size: 0.8rem;
 }
 
-/* מסכים צרים (טלפון): טקסט בתאים נשבר לשורות חדשות, טפסים ופילטרים נערמים לעמודה אחת */
-@media (max-width: 640px) {
-  th,
-  td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    padding: 0.5rem 0.4rem;
-  }
-
-  .card {
-    padding: 1rem 0.9rem;
-  }
-
-  /* יישור לימין בטלפון: כותרות, תוויות וטקסטים בתוך הכרטיסים */
-  .card,
-  .card label,
-  .filter,
-  .form-grid label {
-    text-align: right;
-  }
-
-  .form-actions {
-    justify-content: flex-start;
-  }
-
-  /* הערות: התאריך מעל הטקסט, והטקסט מיושר לימין ונשבר לשורות */
-  .update-log li {
-    flex-direction: column;
-    gap: 0.25rem;
-    text-align: right;
-  }
-
-  .update-log-date {
-    white-space: normal;
-  }
-
-  .update-log-text {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .section-head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.9rem;
-  }
-
-  .toolbar > button,
-  .toolbar > .btn-cta-green,
-  .toolbar > a {
-    width: 100%;
-  }
-
-  .filter {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-  }
-
-  .filter input,
-  .filter select {
-    width: 100%;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-grid input,
-  .form-grid select,
-  .form-grid textarea {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .form-actions > button {
-    flex: 1 1 auto;
-  }
-
-  .metric-value {
-    font-size: 1.35rem;
-  }
-}
 
 table tr.row-link {
   cursor: pointer;
@@ -2166,4 +2077,169 @@ table tr.row-link:hover td {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6rem;
+}
+
+/* ---------- נגיעות צבע מתוך פלטת המערכת ---------- */
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+/* פס הדגשה ירוק ליד כותרת כל כרטיס */
+.card > h2 {
+  padding-inline-start: 0.65rem;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 2px;
+  color: var(--navy);
+}
+
+/* תיבות סימון בטפסים כשבבים צבעוניים עדינים */
+.form-grid label.check {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-light);
+  border: 1px solid var(--border);
+  color: var(--accent-dark);
+  font-weight: 500;
+}
+
+.form-grid label.check.tone-green {
+  background: var(--tone-green-bg);
+  color: #1e8449;
+}
+
+.form-grid label.check.tone-orange {
+  background: var(--tone-orange-bg);
+  color: #b5651d;
+}
+
+.form-grid label.check.tone-blue {
+  background: var(--tone-blue-bg);
+  color: #1f5fb8;
+}
+
+.form-grid label.check.tone-orange input[type="checkbox"] {
+  accent-color: var(--tone-orange-fg);
+}
+
+.form-grid label.check.tone-blue input[type="checkbox"] {
+  accent-color: var(--tone-blue-fg);
+}
+
+/* תוויות הסינון (למשל "מצב חידוש") בצבע ההדגשה */
+.filter {
+  color: var(--accent-dark);
+  font-weight: 500;
+}
+
+.filter select,
+.filter input {
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* כללי הטלפון נמצאים בסוף הקובץ בכוונה: כך כללי הבסיס שמעליהם לא דורסים אותם.
+   מסכים צרים (טלפון): טקסט בתאים נשבר לשורות חדשות, טפסים ופילטרים נערמים לעמודה אחת */
+@media (max-width: 640px) {
+  th,
+  td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 0.5rem 0.4rem;
+  }
+
+  .card {
+    padding: 1rem 0.9rem;
+  }
+
+  /* יישור לימין בטלפון: כותרות, תוויות וטקסטים בתוך הכרטיסים */
+  .card,
+  .card label,
+  .filter,
+  .form-grid label {
+    text-align: right;
+  }
+
+  .form-actions {
+    justify-content: flex-start;
+  }
+
+  /* הערות: התאריך מעל הטקסט, והטקסט מיושר לימין ונשבר לשורות */
+  .update-log li {
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: right;
+  }
+
+  .update-log-date {
+    white-space: normal;
+  }
+
+  .update-log-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
+
+  .toolbar > button,
+  .toolbar > .btn-cta-green,
+  .toolbar > a {
+    width: 100%;
+  }
+
+  .filter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+
+  .filter input:not([type="checkbox"]):not([type="radio"]),
+  .filter select {
+    width: 100%;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid input:not([type="checkbox"]):not([type="radio"]),
+  .form-grid select,
+  .form-grid textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* תיבות סימון: התיבה בימין בגודלה הטבעי, והטקסט לצידה מיושר לימין */
+  .form-grid label.check {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: right;
+  }
+
+  .form-grid label.check input[type="checkbox"] {
+    flex: none;
+    width: auto;
+    margin-top: 0.2rem;
+  }
+
+  .form-actions > button {
+    flex: 1 1 auto;
+  }
+
+  .metric-value {
+    font-size: 1.35rem;
+  }
 }

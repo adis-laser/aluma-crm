@@ -697,11 +697,11 @@ function LomdaForm({
           הערות
           <textarea value={values.notes} onChange={set("notes")} rows={3} />
         </label>
-        <label className="check wide">
+        <label className="check wide tone-green">
           <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
           מתחדש אוטומטית (לא יוצג כ"דורש תשומת לב"/"נדרש לחדש" לקראת סיום רישיון)
         </label>
-        <label className="check wide">
+        <label className="check wide tone-orange">
           <input
             type="checkbox"
             checked={remindersDisabled}
@@ -710,7 +710,7 @@ function LomdaForm({
           ביטול שליחת תזכורות חידוש
         </label>
         {!lomda && (
-          <label className="check wide">
+          <label className="check wide tone-blue">
             <input type="checkbox" checked={createTasks} onChange={(e) => setCreateTasks(e.target.checked)} />
             צור את 5 משימות הצ'קליסט הקבועות
           </label>
