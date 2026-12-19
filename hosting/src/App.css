@@ -1,15 +1,16 @@
 :root {
-  --navy: #142e28;
-  --navy-light: #1d3f37;
-  --navy-border: #2c4f45;
-  --accent: #2f9171;
-  --accent-dark: #227055;
-  --accent-light: #e4f3ec;
-  --bg: #eef6f3;
+  /* פלטת האפליקציה לפי צילומי הטלפון: ירוק ראשי, כחול-נייבי לטקסט, רקע אפור-בהיר */
+  --navy: #0e223d;
+  --navy-light: #1a3352;
+  --navy-border: #2c4566;
+  --accent: #4fa984;
+  --accent-dark: #3d8a6c;
+  --accent-light: #eafbf5;
+  --bg: #f4f6f9;
   --card: #ffffff;
-  --border: #e3ece7;
-  --text: #16241f;
-  --muted: #71837b;
+  --border: #e6ebf1;
+  --text: #0e223d;
+  --muted: #6b7a8f;
   --radius: 16px;
   --radius-sm: 10px;
   --shadow-sm: 0 1px 3px rgba(17, 28, 48, 0.04);
@@ -139,21 +140,6 @@ h2 {
   border-radius: var(--radius);
   padding: 1.3rem 1.5rem;
   box-shadow: var(--shadow-sm);
-}
-
-/* הדשבורד בלבד: פלטת כחול-סגול, רקע אפור-בהיר וטקסט כהה, לפי הצילום. שאר המערכת נשארת ירוקה. */
-body:has(.dash-screen) {
-  background: #f5f6fa;
-}
-.dash-screen {
-  --accent: #4360e1;
-  --accent-dark: #3a4fc4;
-  --accent-light: #e7e9ff;
-  --text: #1f2a44;
-  --muted: #7b8496;
-  --border: #e8ecf2;
-  --card: #ffffff;
-  color: var(--text);
 }
 
 /* כרטיסי דשבורד עם צבע מזהה: כותרת בצבע המזהה. הפלטה נלקחה מצילום המסך של מסך החשבוניות (שברי צבעים מהגרפים) */
