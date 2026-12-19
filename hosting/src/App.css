@@ -141,23 +141,24 @@ h2 {
   box-shadow: var(--shadow-sm);
 }
 
-/* כרטיסי דשבורד עם צבע מזהה: פס עליון צבעוני וכותרת באותו צבע */
+/* כרטיסי דשבורד עם צבע מזהה: פס עליון צבעוני וכותרת. הפלטה נלקחה מצילום המסך של מסך החשבוניות (שברי צבעים מהגרפים) */
 .card.accent {
-  --accent-c: var(--tone-blue-fg);
+  --accent-c: #4360e1;
+  --accent-t: #4360e1;
   border-top: 4px solid var(--accent-c);
 }
 
 .card.accent h2,
 .card.accent h3 {
-  color: var(--accent-c);
+  color: var(--accent-t);
 }
 
-.card.accent-blue { --accent-c: var(--tone-blue-fg); }
-.card.accent-orange { --accent-c: var(--tone-orange-fg); }
-.card.accent-green { --accent-c: var(--tone-green-fg); }
-.card.accent-pink { --accent-c: var(--tone-pink-fg); }
-.card.accent-purple { --accent-c: var(--tone-purple-fg); }
-.card.accent-teal { --accent-c: var(--tone-teal-fg); }
+.card.accent-blue { --accent-c: #4360e1; --accent-t: #4360e1; }
+.card.accent-orange { --accent-c: #63dca2; --accent-t: #158ea5; }
+.card.accent-green { --accent-c: #8ee466; --accent-t: #158ea5; }
+.card.accent-pink { --accent-c: #a2eaeb; --accent-t: #158ea5; }
+.card.accent-purple { --accent-c: #8c97ff; --accent-t: #4360e1; }
+.card.accent-teal { --accent-c: #158ea5; --accent-t: #158ea5; }
 
 input,
 select,
