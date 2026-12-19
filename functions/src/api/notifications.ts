@@ -10,13 +10,20 @@ notificationsRouter.use(requireRole(["admin", "sales"]));
 
 const LIST_LIMIT = 30;
 
+/** ids של התראות שהמשתמש כבר לחץ עליהן (מסמן כל התראה בנפרד). */
+async function readIdsFor(uid: string): Promise<Set<string>> {
+  const snap = await admin.firestore().collection("notificationReads").doc(uid).collection("items").get();
+  return new Set(snap.docs.map((d) => d.id));
+}
+
 notificationsRouter.get("/", async (req, res) => {
   const uid = req.authedUser!.uid;
   const db = admin.firestore();
   const readSnap = await db.collection("notificationReads").doc(uid).get();
   const lastSeen = readSnap.data()?.lastSeenAt as admin.firestore.Timestamp | undefined;
+  const readIds = await readIdsFor(uid);
 
-  // רק התראות שלא נסגרו עדיין: אחרי שסוגרים את הרשימה הן נעלמות (POST /read).
+  // רק התראות שעדיין לא נלחצו: כל התראה נסגרת לבד, בלחיצה עליה (POST /read/:id).
   const snap = await db.collection("notifications").orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
   const items = snap.docs
     .map((d) => {
@@ -24,16 +31,18 @@ notificationsRouter.get("/", async (req, res) => {
       const createdAt = (data.createdAt as admin.firestore.Timestamp).toDate();
       return { ...data, id: d.id, createdAt: createdAt.toISOString() };
     })
-    .filter((i) => !lastSeen || new Date(i.createdAt).getTime() > lastSeen.toMillis());
+    .filter((i) => (!lastSeen || new Date(i.createdAt).getTime() > lastSeen.toMillis()) && !readIds.has(i.id));
   res.json({ unread: items.length, items });
 });
 
-notificationsRouter.post("/read", async (req, res) => {
+notificationsRouter.post("/read/:id", async (req, res) => {
   await admin
     .firestore()
     .collection("notificationReads")
     .doc(req.authedUser!.uid)
-    .set({ lastSeenAt: admin.firestore.Timestamp.now() }, { merge: true });
+    .collection("items")
+    .doc(req.params.id)
+    .set({ readAt: admin.firestore.Timestamp.now() });
   res.json({ ok: true });
 });
 
@@ -68,10 +77,11 @@ export async function publicNotificationCount(_req: Request, res: Response): Pro
     const db = admin.firestore();
     const readSnap = await db.collection("notificationReads").doc(uid).get();
     const lastSeen = readSnap.data()?.lastSeenAt as admin.firestore.Timestamp | undefined;
+    const readIds = await readIdsFor(uid);
     const snap = await db.collection("notifications").orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
     const count = snap.docs.filter((d) => {
       const createdAt = (d.data().createdAt as admin.firestore.Timestamp).toDate();
-      return !lastSeen || createdAt.getTime() > lastSeen.toMillis();
+      return (!lastSeen || createdAt.getTime() > lastSeen.toMillis()) && !readIds.has(d.id);
     }).length;
     res.set("Cache-Control", "no-store");
     res.status(200).json({ count });
