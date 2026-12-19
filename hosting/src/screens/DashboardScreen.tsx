@@ -436,7 +436,7 @@ export function DashboardScreen({
     id ? clients.data?.find((c) => c.id === id)?.name ?? id : "תבנית (ללא לקוח)";
 
   return (
-    <>
+    <div className="dash-screen">
       <section className="metrics">
         <Status state={summary}>
           {(s) => (
@@ -526,6 +526,6 @@ export function DashboardScreen({
           }}
         </Status>
       </section>
-    </>
+    </div>
   );
 }
