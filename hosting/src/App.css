@@ -30,7 +30,7 @@
   --tone-teal-bg: #e6f7f6;
   --tone-teal-fg: #16a394;
 
-  font-family: "Rubik", system-ui, "Segoe UI", Arial, sans-serif;
+  font-family: "Assistant", "Rubik", system-ui, "Segoe UI", Arial, sans-serif;
   color: var(--text);
   background: var(--bg);
   line-height: 1.5;
