@@ -71,7 +71,20 @@ leadsWebhookRouter.post("/", async (req, res) => {
   if (email) data.email = email;
   if (notes) data.notes = notes;
 
-  const ref = admin.firestore().collection("leads").doc();
-  await ref.set({ id: ref.id, ...data });
+  const db = admin.firestore();
+  const ref = db.collection("leads").doc();
+  // הליד וההתראה לצוות נכתבים יחד: לא נוצר ליד בלי התראה, ולא להפך.
+  const batch = db.batch();
+  batch.set(ref, { id: ref.id, ...data });
+  batch.set(db.collection("notifications").doc(), {
+    kind: "lead",
+    leadId: ref.id,
+    leadName: companyName,
+    subject: "ליד חדש מטופס באתר",
+    from: email ?? phone ?? "",
+    date: null,
+    createdAt: now,
+  });
+  await batch.commit();
   res.status(200).json({ ok: true });
 });

@@ -5,7 +5,7 @@ import type { Lead } from "../types";
 
 interface NotificationItem {
   id: string;
-  kind: "email";
+  kind: "email" | "lead";
   leadId: string;
   leadName: string;
   emailId?: string;
@@ -138,7 +138,7 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
           }}
         >
           <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #eef2f0" }}>
-            מיילים חדשים שנכנסו ללידים
+            התראות: לידים ומיילים חדשים
           </div>
           {data && data.items.length === 0 && <p style={{ padding: 12, margin: 0 }}>אין התראות חדשות.</p>}
           {data?.items.map((item) => (
@@ -160,12 +160,16 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
               }}
             >
               <div style={{ fontSize: "0.85em", color: "#555" }}>
-                מייל חדש לליד: <span style={{ fontWeight: 600, color: "#222" }}>{item.leadName || "ליד ללא שם"}</span>
+                {item.kind === "lead" ? "ליד חדש: " : "מייל חדש לליד: "}
+                <span style={{ fontWeight: 600, color: "#222" }}>{item.leadName || "ליד ללא שם"}</span>
               </div>
               <div style={{ fontWeight: 600, marginTop: 2 }}>{item.subject || "(ללא נושא)"}</div>
-              <div dir="ltr" style={{ fontSize: "0.8em", color: "#777", textAlign: "right" }}>
-                מאת: {item.from}
-              </div>
+              {item.from && (
+                <div dir="ltr" style={{ fontSize: "0.8em", color: "#777", textAlign: "right" }}>
+                  {item.kind === "lead" ? "" : "מאת: "}
+                  {item.from}
+                </div>
+              )}
               <div style={{ fontSize: "0.75em", color: "#999" }}>{new Date(item.createdAt).toLocaleString("he-IL")}</div>
             </button>
           ))}
