@@ -145,7 +145,9 @@ h2 {
 .card.accent {
   --accent-c: #4360e1;
   --accent-t: #4360e1;
-  border-top: 4px solid var(--accent-c);
+  border-color: #e8ecf2;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 30, 60, 0.05);
 }
 
 .card.accent h2,
@@ -1312,15 +1314,18 @@ button.back-button:active:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  background: var(--tone-blue-bg);
+  background: #fff;
+  border-color: #e8ecf2;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 30, 60, 0.05);
 }
 
 .metric-icon {
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  background: var(--tone-blue-fg);
-  color: #fff;
+  background: #dfe5f3;
+  color: #4360e1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1346,41 +1351,38 @@ button.back-button:active:not(:disabled) {
 }
 
 /* כרטיסי המדדים - פלטת הירוקים של האפליקציה (accent / navy), כדי שייראו שייכים לאותו עיצוב */
-.metric.tone-blue {
-  background: #e4f3ec;
-}
+/* פלטת הצילום: אייקון בריבוע בצבע בהיר, וכרטיס "דחוף" בוורוד מלא (כמו כרטיס החיובים שבצילום) */
 .metric.tone-blue .metric-icon {
-  background: var(--accent);
-}
-.metric.tone-orange {
-  background: #dcefe6;
+  background: #dfe5f3;
+  color: #4360e1;
 }
 .metric.tone-orange .metric-icon {
-  background: var(--accent-dark);
-}
-.metric.tone-green {
-  background: #d3eadf;
+  background: #f5edd9;
+  color: #c9962e;
 }
 .metric.tone-green .metric-icon {
-  background: var(--navy-light);
+  background: #d5efe7;
+  color: #2fa58a;
 }
 .metric.tone-pink {
-  background: #cae4d8;
+  background: #ff527a;
+  border-color: #ff527a;
 }
 .metric.tone-pink .metric-icon {
-  background: var(--navy);
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
-.metric.tone-purple {
-  background: #e4f3ec;
+.metric.tone-pink .metric-label,
+.metric.tone-pink .metric-value {
+  color: #fff;
 }
 .metric.tone-purple .metric-icon {
-  background: var(--accent-dark);
-}
-.metric.tone-teal {
-  background: var(--tone-teal-bg);
+  background: #e7e9ff;
+  color: #4360e1;
 }
 .metric.tone-teal .metric-icon {
-  background: var(--tone-teal-fg);
+  background: #d8eef2;
+  color: #158ea5;
 }
 
 /* ---------- דשבורד: פריסה, גרפים ורכיבים חכמים ---------- */
