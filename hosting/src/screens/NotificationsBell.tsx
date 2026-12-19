@@ -42,11 +42,9 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
     return () => clearInterval(timer);
   }, []);
 
-  // סגירת הרשימה: ההתראות שהוצגו נחשבות כנקראות ונעלמות מהרשימה
-  async function closePanel() {
+  // סגירת הרשימה לא מסמנת כלום כנקרא: כל התראה נסגרת רק כשלוחצים עליה
+  function closePanel() {
     setOpen(false);
-    setData((d) => (d ? { ...d, unread: 0, items: [] } : d));
-    await apiFetch("/notifications/read", { method: "POST" }).catch(() => undefined);
   }
 
   // סוגרים את הרשימה בלחיצה מחוץ לה או במקש Esc
@@ -76,7 +74,12 @@ export function NotificationsBell({ onOpenLead }: { onOpenLead: (lead: Lead) => 
   }
 
   async function openItem(item: NotificationItem) {
-    closePanel();
+    setOpen(false);
+    // מסמנים רק את ההתראה שנלחצה; האחרות נשארות ברשימה
+    setData((d) =>
+      d ? { ...d, unread: Math.max(0, d.unread - 1), items: d.items.filter((i) => i.id !== item.id) } : d
+    );
+    apiFetch(`/notifications/read/${encodeURIComponent(item.id)}`, { method: "POST" }).catch(() => undefined);
     try {
       const lead = await apiFetch<Lead>(`/leads/${item.leadId}`);
       setPendingEmailFocus(item.emailId ?? null);
