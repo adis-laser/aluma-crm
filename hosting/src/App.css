@@ -141,6 +141,24 @@ h2 {
   box-shadow: var(--shadow-sm);
 }
 
+/* כרטיסי דשבורד עם צבע מזהה: פס עליון צבעוני וכותרת באותו צבע */
+.card.accent {
+  --accent-c: var(--tone-blue-fg);
+  border-top: 4px solid var(--accent-c);
+}
+
+.card.accent h2,
+.card.accent h3 {
+  color: var(--accent-c);
+}
+
+.card.accent-blue { --accent-c: var(--tone-blue-fg); }
+.card.accent-orange { --accent-c: var(--tone-orange-fg); }
+.card.accent-green { --accent-c: var(--tone-green-fg); }
+.card.accent-pink { --accent-c: var(--tone-pink-fg); }
+.card.accent-purple { --accent-c: var(--tone-purple-fg); }
+.card.accent-teal { --accent-c: var(--tone-teal-fg); }
+
 input,
 select,
 textarea {

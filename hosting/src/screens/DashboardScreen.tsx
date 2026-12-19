@@ -66,7 +66,7 @@ function RevenueCard({ lomdas }: { lomdas: Lomda[] }) {
   const maxMonth = Math.max(1, ...byMonth);
 
   return (
-    <div className="card">
+    <div className="card accent accent-purple">
       <div className="section-head">
         <h2>הכנסה</h2>
         <div className="filter">
@@ -155,7 +155,7 @@ function StatusBreakdown({ lomdas }: { lomdas: Lomda[] }) {
   });
 
   return (
-    <div className="card">
+    <div className="card accent accent-teal">
       <h2>לומדות לפי סטטוס</h2>
       {counts.length === 0 ? (
         <p className="muted">אין לומדות להצגה.</p>
@@ -206,7 +206,7 @@ function AttentionList({
   );
 
   return (
-    <div className="card">
+    <div className="card accent accent-pink">
       <h2>דורש תשומת לב</h2>
       {items.length === 0 ? (
         <p className="muted">אין לומדות שדורשות תשומת לב כרגע.</p>
@@ -242,7 +242,7 @@ function OpenTasksCard({ lomdas, clientName }: { lomdas: Lomda[]; clientName: (i
   const lomdaById = useMemo(() => new Map(lomdas.map((l) => [l.id, l])), [lomdas]);
 
   return (
-    <div className="card">
+    <div className="card accent accent-orange">
       <h2>משימות פתוחות</h2>
       <Status state={tasks}>
         {(rows) => {
@@ -488,7 +488,7 @@ export function DashboardScreen({
         )}
       </Status>
 
-      <section className="card">
+      <section className="card accent accent-blue">
         <h2>לידים חדשים</h2>
         <Status state={leads}>
           {(allRows) => {

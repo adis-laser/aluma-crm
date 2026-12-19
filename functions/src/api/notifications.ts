@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
+import type { Request, Response } from "express";
 import { requireRole } from "./auth";
 
 /** התראות צוות: GET / (אחרונות + כמה לא נקראו), POST /read (סימון הכול כנקרא אצל המשתמש). */
@@ -35,3 +36,48 @@ notificationsRouter.post("/read", async (req, res) => {
     .set({ lastSeenAt: admin.firestore.Timestamp.now() }, { merge: true });
   res.json({ ok: true });
 });
+
+/* ---------- כתובת ציבורית לווידג'ט (ללא כניסה, קריאה בלבד) ---------- */
+
+const OWNER_EMAIL = "adis@hadrachot.co.il";
+let ownerUidPromise: Promise<string> | undefined;
+
+/** ה-uid של הבעלים, נשלף פעם אחת מ-Firebase Auth לפי המייל (ומתאפס אם השליפה נכשלה). */
+function ownerUid(): Promise<string> {
+  if (!ownerUidPromise) {
+    ownerUidPromise = admin
+      .auth()
+      .getUserByEmail(OWNER_EMAIL)
+      .then((u) => u.uid)
+      .catch((err) => {
+        ownerUidPromise = undefined;
+        throw err;
+      });
+  }
+  return ownerUidPromise;
+}
+
+/**
+ * GET /api/public/notification-count → {"count": N}
+ * N = מספר ההתראות הפתוחות שמוצגות לבעלים במסך ההתראות (אותו חישוב כמו GET /).
+ * לא מחזיר שום פרט נוסף: בלי שמות, בלי טקסט התראות ובלי מזהים.
+ */
+export async function publicNotificationCount(_req: Request, res: Response): Promise<void> {
+  try {
+    const uid = await ownerUid();
+    const db = admin.firestore();
+    const readSnap = await db.collection("notificationReads").doc(uid).get();
+    const lastSeen = readSnap.data()?.lastSeenAt as admin.firestore.Timestamp | undefined;
+    const snap = await db.collection("notifications").orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
+    const count = snap.docs.filter((d) => {
+      const createdAt = (d.data().createdAt as admin.firestore.Timestamp).toDate();
+      return !lastSeen || createdAt.getTime() > lastSeen.toMillis();
+    }).length;
+    res.set("Cache-Control", "no-store");
+    res.status(200).json({ count });
+  } catch (err) {
+    console.error(err);
+    res.set("Cache-Control", "no-store");
+    res.status(500).json({ error: "שגיאת שרת" });
+  }
+}

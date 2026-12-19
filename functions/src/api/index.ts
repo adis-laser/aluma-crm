@@ -5,7 +5,7 @@ import { clientsRouter } from "./clients";
 import { customFieldsRouter } from "./customFields";
 import { dashboardRouter } from "./dashboard";
 import { gmailRouter } from "./gmail";
-import { notificationsRouter } from "./notifications";
+import { notificationsRouter, publicNotificationCount } from "./notifications";
 import { searchRouter } from "./search";
 import { emailTagsRouter } from "./emailTags";
 import { leadsRouter } from "./leads";
@@ -21,6 +21,9 @@ import { ApiError } from "./utils";
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+/** ציבורי, קריאה בלבד, בלי כניסה: מספר ההתראות הפתוחות של הבעלים (לווידג'ט). */
+app.get("/api/public/notification-count", publicNotificationCount);
 
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/gmail", gmailRouter);
