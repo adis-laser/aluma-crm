@@ -49,7 +49,16 @@ leadsWebhookRouter.post("/", async (req, res) => {
   const fields = extractFields((req.body ?? {}) as Record<string, unknown>);
   const contactName = pick(fields, ["name", "full_name", "your-name", "שם", "שם מלא", "שם איש קשר"]);
   const companyName =
-    pick(fields, ["company", "company_name", "organization", "חברה", "שם חברה", "שם העסק"]) ??
+    pick(fields, [
+      "company",
+      "company_name",
+      "organization",
+      "חברה",
+      "שם חברה",
+      "שם העסק",
+      "שם הארגון",
+      "שם האירגון",
+    ]) ??
     contactName;
   if (!companyName) {
     throw new ApiError(400, "חסר שם איש קשר/חברה בטופס");
