@@ -82,6 +82,15 @@ function IconSms() {
   );
 }
 
+function IconBell() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+    </svg>
+  );
+}
+
 function IconWhatsapp() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -111,6 +120,104 @@ function ContactActions({ phone }: { phone: string }) {
       >
         <IconWhatsapp />
       </a>
+    </span>
+  );
+}
+
+/** האם תאריך הפולואפ חלף (overdue) או שהיום בדיוק (today) - לצביעת השורה ברשימה. */
+function followUpUrgency(iso?: string | null): "overdue" | "today" | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (due.getTime() < today.getTime()) return "overdue";
+  if (due.getTime() === today.getTime()) return "today";
+  return null;
+}
+
+const REMINDER_PRESETS: { label: string; days: number }[] = [
+  { label: "מחר", days: 1 },
+  { label: "עוד שבוע", days: 7 },
+  { label: "עוד שבועיים", days: 14 },
+];
+
+function presetDateIso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return dateInputToIso(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)!;
+}
+
+/** הגדרת תזכורת (פולואפ) מהירה על ליד, ישירות מהרשימה - בלי לפתוח את הטופס המלא. */
+function ReminderQuickSet({
+  lead,
+  onSet,
+}: {
+  lead: Lead;
+  onSet: (followUpDate: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+
+  async function apply(followUpDate: string | null) {
+    setBusy(true);
+    try {
+      await sendJson<Lead>(`/leads/${lead.id}`, "PATCH", { followUpDate });
+      onSet(followUpDate);
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const urgency = followUpUrgency(lead.followUpDate);
+
+  return (
+    <span ref={wrapRef} className="reminder-quick" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className={"contact-action reminder" + (urgency ? ` reminder-${urgency}` : "")}
+        title={lead.followUpDate ? `תזכורת: ${formatDate(lead.followUpDate)}` : "הגדרת תזכורת"}
+        aria-label="הגדרת תזכורת"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <IconBell />
+      </button>
+      {open && (
+        <div className="reminder-menu">
+          {REMINDER_PRESETS.map((p) => (
+            <button key={p.label} type="button" disabled={busy} onClick={() => apply(presetDateIso(p.days))}>
+              {p.label}
+            </button>
+          ))}
+          <label className="reminder-menu-date">
+            תאריך אחר
+            <input
+              type="date"
+              disabled={busy}
+              defaultValue={isoToDateInput(lead.followUpDate)}
+              onChange={(e) => e.target.value && apply(dateInputToIso(e.target.value))}
+            />
+          </label>
+          {lead.followUpDate && (
+            <button type="button" className="danger" disabled={busy} onClick={() => apply(null)}>
+              ביטול תזכורת
+            </button>
+          )}
+        </div>
+      )}
     </span>
   );
 }
@@ -190,6 +297,10 @@ function LeadTable({
 }) {
   const leads = useApi<Lead[]>(filter ? `/leads?status=${encodeURIComponent(filter)}` : "/leads");
 
+  function onReminderSet(leadId: string, followUpDate: string | null) {
+    leads.mutate((rows) => rows.map((r) => (r.id === leadId ? { ...r, followUpDate } : r)));
+  }
+
   return (
     <Status state={leads}>
       {(allRows) => {
@@ -198,7 +309,7 @@ function LeadTable({
           return <p className="muted">אין לידים להצגה.</p>;
         }
         if (filter) {
-          return <LeadStatusGroupTable rows={rows} onOpen={onOpen} />;
+          return <LeadStatusGroupTable rows={rows} onOpen={onOpen} onReminderSet={onReminderSet} />;
         }
         // לידים שהומרו ללקוח לא מוצגים ברשימה הרגילה - אפשר לראות אותם עם סינון סטטוס מפורש.
         const visibleStatuses = LEAD_STATUSES.filter((s) => s !== "הומר ללקוח קבוע");
@@ -225,7 +336,7 @@ function LeadTable({
                     <span className="lead-group-count">{g.rows.length}</span>
                   </span>
                 </summary>
-                <LeadStatusGroupTable rows={g.rows} onOpen={onOpen} />
+                <LeadStatusGroupTable rows={g.rows} onOpen={onOpen} onReminderSet={onReminderSet} />
               </details>
             ))}
           </div>
@@ -235,7 +346,15 @@ function LeadTable({
   );
 }
 
-function LeadStatusGroupTable({ rows, onOpen }: { rows: Lead[]; onOpen: (lead: Lead) => void }) {
+function LeadStatusGroupTable({
+  rows,
+  onOpen,
+  onReminderSet,
+}: {
+  rows: Lead[];
+  onOpen: (lead: Lead) => void;
+  onReminderSet: (leadId: string, followUpDate: string | null) => void;
+}) {
   return (
     <table className="leads-table">
       <thead>
@@ -268,9 +387,14 @@ function LeadStatusGroupTable({ rows, onOpen }: { rows: Lead[]; onOpen: (lead: L
             <td className="hide-on-mobile">
               <LeadStatusBadge status={l.status} />
             </td>
-            <td className="hide-on-mobile">{formatDate(l.followUpDate)}</td>
+            <td className={"hide-on-mobile" + (followUpUrgency(l.followUpDate) ? ` followup-${followUpUrgency(l.followUpDate)}` : "")}>
+              {formatDate(l.followUpDate)}
+            </td>
             <td className="hide-on-mobile">{formatDate(l.createdAt)}</td>
-            <td>{l.phone && <ContactActions phone={l.phone} />}</td>
+            <td>
+              {l.phone && <ContactActions phone={l.phone} />}
+              <ReminderQuickSet lead={l} onSet={(followUpDate) => onReminderSet(l.id, followUpDate)} />
+            </td>
           </tr>
         ))}
       </tbody>

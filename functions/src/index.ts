@@ -2,6 +2,7 @@ import * as admin from "firebase-admin";
 import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { syncAllAccounts } from "./integrations/gmail/gmail";
+import { sendDueFollowUpReminders } from "./jobs/leadReminders";
 
 admin.initializeApp();
 
@@ -22,5 +23,13 @@ export const gmailSync = onSchedule(
   { schedule: "every 15 minutes", timeZone: "Asia/Jerusalem", region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
   async () => {
     await syncAllAccounts();
+  }
+);
+
+/** תזכורות פולואפ ללידים: פעם ביום בבוקר, יוצר התראה לכל ליד שתאריך הפולואפ שלו הוא היום. */
+export const leadFollowUpReminders = onSchedule(
+  { schedule: "0 7 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  async () => {
+    await sendDueFollowUpReminders();
   }
 );

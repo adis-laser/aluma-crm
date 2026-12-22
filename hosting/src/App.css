@@ -2096,6 +2096,63 @@ table tr.row-link:hover td {
   filter: brightness(1.1);
 }
 
+.contact-action.reminder {
+  background: #6b7280;
+  border: none;
+  cursor: pointer;
+}
+
+.contact-action.reminder.reminder-today {
+  background: #d68910;
+}
+
+.contact-action.reminder.reminder-overdue {
+  background: #c0392b;
+}
+
+.reminder-quick {
+  position: relative;
+  display: inline-flex;
+}
+
+.reminder-menu {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 160px;
+  padding: 0.6rem;
+  background: #fff;
+  border: 1px solid #e3e8e6;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.reminder-menu button {
+  text-align: right;
+}
+
+.reminder-menu-date {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8em;
+  color: #666;
+  gap: 0.2rem;
+}
+
+td.followup-today {
+  color: #d68910;
+  font-weight: 600;
+}
+
+td.followup-overdue {
+  color: #c0392b;
+  font-weight: 600;
+}
+
 .field-with-actions {
   display: flex;
   align-items: center;
