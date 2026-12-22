@@ -475,6 +475,14 @@ function LomdaFiles({ lomdaId }: { lomdaId: string }) {
   );
 }
 
+/**
+ * ערך טקסט בטוח: דאטה ישנה ממיגרציה/בקאפ יכולה להכיל אובייקט (לא מחרוזת) בשדה טקסט חופשי -
+ * בלי ההגנה הזו זה גם מוצג "[object Object]" וגם מקריס את השמירה (emptyToNull קורא ל-.trim()).
+ */
+function safeText(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
 type LomdaValues = {
   clientId: string;
   type: string;
@@ -514,25 +522,25 @@ function LomdaForm({
 }) {
   const [values, setValues] = useState<LomdaValues>({
     clientId: lomda?.clientId ?? initialClientId ?? "",
-    type: lomda?.type ?? "",
+    type: safeText(lomda?.type),
     userCount: numberToInput(lomda?.userCount),
     annualPrice: numberToInput(lomda?.annualPrice),
-    paymentFrequency: lomda?.paymentFrequency ?? "",
+    paymentFrequency: safeText(lomda?.paymentFrequency),
     licenseStartDate: isoToDateInput(lomda?.licenseStartDate),
     licenseEndDate: isoToDateInput(lomda?.licenseEndDate),
     openTargetDate: isoToDateInput(lomda?.openTargetDate),
     dealClosedDate: isoToDateInput(lomda?.dealClosedDate),
-    lmsSystem: lomda?.lmsSystem ?? "",
-    status: lomda?.status ?? "",
-    assignedTo: lomda?.assignedTo ?? "",
-    landingPageUrl: lomda?.landingPageUrl ?? "",
-    signatureFormUrl: lomda?.signatureFormUrl ?? "",
-    googleSheetsUrl: lomda?.googleSheetsUrl ?? "",
-    paymentRequired: lomda?.paymentRequired ?? "",
-    renewalMessageStatus: lomda?.renewalMessageStatus ?? "",
-    notes: lomda?.notes ?? "",
-    formFieldsList: lomda?.formFieldsList ?? "",
-    letterText: lomda?.letterText ?? "",
+    lmsSystem: safeText(lomda?.lmsSystem),
+    status: safeText(lomda?.status),
+    assignedTo: safeText(lomda?.assignedTo),
+    landingPageUrl: safeText(lomda?.landingPageUrl),
+    signatureFormUrl: safeText(lomda?.signatureFormUrl),
+    googleSheetsUrl: safeText(lomda?.googleSheetsUrl),
+    paymentRequired: safeText(lomda?.paymentRequired),
+    renewalMessageStatus: safeText(lomda?.renewalMessageStatus),
+    notes: safeText(lomda?.notes),
+    formFieldsList: safeText(lomda?.formFieldsList),
+    letterText: safeText(lomda?.letterText),
   });
   const [createTasks, setCreateTasks] = useState(false);
   const [autoRenew, setAutoRenew] = useState(lomda?.autoRenew ?? false);
