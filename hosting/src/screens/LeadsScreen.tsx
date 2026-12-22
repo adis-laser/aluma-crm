@@ -82,11 +82,12 @@ function IconSms() {
   );
 }
 
+/** פעמון מלא (לא קווי-מתאר) - ברור ומזוהה גם בגודל קטן בתוך כפתור עגול. */
 function IconBell() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="M12 1.5a1 1 0 0 1 1 1v1.1c3.4.5 6 3.4 6 6.9v4l2 3a1 1 0 0 1-.9 1.5H3.9A1 1 0 0 1 3 17.5l2-3v-4c0-3.5 2.6-6.4 6-6.9V2.5a1 1 0 0 1 1-1Z" />
+      <path d="M9.3 20a2.7 2.7 0 0 0 5.4 0h-5.4Z" />
     </svg>
   );
 }
