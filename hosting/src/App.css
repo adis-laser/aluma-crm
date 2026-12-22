@@ -2097,8 +2097,8 @@ table tr.row-link:hover td {
 }
 
 .contact-action.reminder {
-  /* כתום, לא אפור כמו ה-SMS, כדי שיהיה ברור שזה כפתור אחר */
-  background: #f2a63d;
+  /* כחול ברור (צבע "פעמון התראות" סטנדרטי), לא אפור כמו ה-SMS */
+  background: #3457d5;
   border: none;
   cursor: pointer;
 }
@@ -2109,11 +2109,6 @@ table tr.row-link:hover td {
 
 .contact-action.reminder.reminder-overdue {
   background: #c0392b;
-}
-
-.reminder-emoji {
-  font-size: 16px;
-  line-height: 1;
 }
 
 .reminder-quick {

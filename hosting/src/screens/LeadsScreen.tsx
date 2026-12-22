@@ -82,6 +82,15 @@ function IconSms() {
   );
 }
 
+/** פעמון סטנדרטי וסימטרי (צורת Material notifications) - לא נוטה לצד, ברור בכל גודל. */
+function IconBell() {
+  return (
+    <svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor">
+      <path d="M160-200v-80h80v-280q0-83 50-147.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q80 20 130 84.5T720-560v280h80v80H160Zm320-300Zm0 420q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80Z" />
+    </svg>
+  );
+}
+
 function IconWhatsapp() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -184,7 +193,7 @@ function ReminderQuickSet({
         aria-label="הגדרת תזכורת"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="reminder-emoji" aria-hidden="true">🔔</span>
+        <IconBell />
       </button>
       {open && (
         <div className="reminder-menu">
