@@ -4,7 +4,6 @@ import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
 import { customFieldsRouter } from "./customFields";
 import { dashboardRouter } from "./dashboard";
-import { dataFixRouter } from "./dataFix";
 import { gmailRouter } from "./gmail";
 import { notificationsRouter, publicNotificationCount } from "./notifications";
 import { searchRouter } from "./search";
@@ -41,7 +40,6 @@ app.use("/api/quotes", quotesRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/custom-fields", customFieldsRouter);
-app.use("/api/data-fix", dataFixRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ApiError) {
