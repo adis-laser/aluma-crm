@@ -73,6 +73,7 @@ export function LomdasScreen({
   preset,
   startNew,
   onStartNewHandled,
+  onOpenClient,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -82,6 +83,7 @@ export function LomdasScreen({
   /** פתיחת טופס "לומדה חדשה" מכפתור ה-"+" הירוק. */
   startNew?: boolean;
   onStartNewHandled?: () => void;
+  onOpenClient?: (client: Client) => void;
 }) {
   const clients = useApi<Client[]>("/clients");
   const [creating, setCreating] = useState(false);
@@ -106,7 +108,15 @@ export function LomdasScreen({
     <Status state={clients}>
       {(clientRows) => {
         if (selectedId) {
-          return <LomdaDetail key={selectedId} id={selectedId} clients={clientRows} onBack={() => onSelect(null)} />;
+          return (
+            <LomdaDetail
+              key={selectedId}
+              id={selectedId}
+              clients={clientRows}
+              onBack={() => onSelect(null)}
+              onOpenClient={onOpenClient}
+            />
+          );
         }
         if (creating) {
           return (
@@ -442,7 +452,17 @@ function LomdaBulkToolbar({
   );
 }
 
-function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; onBack: () => void }) {
+function LomdaDetail({
+  id,
+  clients,
+  onBack,
+  onOpenClient,
+}: {
+  id: string;
+  clients: Client[];
+  onBack: () => void;
+  onOpenClient?: (client: Client) => void;
+}) {
   const lomda = useApi<Lomda>(`/lomdas/${id}`);
 
   return (
@@ -456,10 +476,10 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
               חזרה לרשימה
             </button>
             {l.clientId && <OpenClientHistoryButton clientId={l.clientId} label="היסטוריית הלקוח" />}
-            {client?.mainPhone && (
-              <a className="secondary button-link" href={`tel:${client.mainPhone}`}>
-                התקשרות ללקוח
-              </a>
+            {client && onOpenClient && (
+              <button type="button" className="secondary" onClick={() => onOpenClient(client)}>
+                מעבר לכרטיס הלקוח
+              </button>
             )}
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />

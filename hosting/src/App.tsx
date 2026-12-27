@@ -454,6 +454,7 @@ function Shell({ role, user }: { role: Role | null; user: User }) {
             preset={lomdaPreset}
             startNew={quickAdd === "lomda"}
             onStartNewHandled={() => setQuickAdd(null)}
+            onOpenClient={openClientFromSearch}
           />
         )}
         {view === "tasks" && <TasksScreen onOpenLomda={openLomda} />}
