@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
 
-export type LmsSystem = "ATS" | "Three" | "SCORM";
+export type LmsSystem = "ATS" | "ATS ישנה" | "Three" | "SCORM";
 
 export type LomdaStatus =
   | "יצירת לומדה וביצוע התאמות"

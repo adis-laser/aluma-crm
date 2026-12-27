@@ -22,7 +22,7 @@ export const LEAD_STATUSES = [
   "קר / לא רלוונטי",
 ] as const;
 
-export const LMS_SYSTEMS = ["ATS", "Three", "SCORM"] as const;
+export const LMS_SYSTEMS = ["ATS", "ATS ישנה", "Three", "SCORM"] as const;
 
 export const LOMDA_STATUSES = [
   "יצירת לומדה וביצוע התאמות",
