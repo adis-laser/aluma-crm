@@ -447,13 +447,20 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
 
   return (
     <Status state={lomda}>
-      {(l) => (
+      {(l) => {
+        const client = clients.find((c) => c.id === l.clientId);
+        return (
         <>
           <div className="toolbar">
             <button type="button" className="secondary" onClick={onBack}>
               חזרה לרשימה
             </button>
             {l.clientId && <OpenClientHistoryButton clientId={l.clientId} label="היסטוריית הלקוח" />}
+            {client?.mainPhone && (
+              <a className="secondary button-link" href={`tel:${client.mainPhone}`}>
+                התקשרות ללקוח
+              </a>
+            )}
           </div>
           <LomdaForm lomda={l} clients={clients} onSaved={(saved) => lomda.mutate(() => saved)} />
           <RenewalCard
@@ -464,13 +471,14 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
               return `הרישיון חודש עד ${formatDate(saved.licenseEndDate)}.`;
             }}
           />
-          <RenewalMessageButtons client={clients.find((c) => c.id === l.clientId)} lomdaType={l.type} />
+          <RenewalMessageButtons client={client} lomdaType={l.type} />
           <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
           <EmailTagCard kind="lomdas" id={l.id} />
           <LomdaFiles lomdaId={l.id} />
           <LomdaTasks lomdaId={l.id} />
         </>
-      )}
+        );
+      }}
     </Status>
   );
 }
