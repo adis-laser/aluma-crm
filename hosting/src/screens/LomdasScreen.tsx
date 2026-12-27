@@ -269,7 +269,7 @@ function LomdaList({
                   return (
                     <div className="lead-groups">
                       {groups.map((g) => (
-                        <details key={g.status} className="lead-group" open>
+                        <details key={g.status} className="lead-group">
                           <summary>
                             <span className="lead-group-title">
                               <LomdaStatusBadge status={g.status} />
