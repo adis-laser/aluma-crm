@@ -37,6 +37,70 @@ lomdasRouter.get("/:id", async (req, res) => {
   res.json(serialize({ id: snap.id, ...snap.data() }));
 });
 
+/**
+ * פעולות קבוצתיות על כמה לומדות יחד (נבחרות בצ'קבוקסים ברשימת הלומדות).
+ * הנתיבים האלה חייבים לקדום ל-"/:id/..." כדי ש-"bulk" לא ייתפס כ-id.
+ */
+lomdasRouter.patch("/bulk/status", async (req, res) => {
+  const { ids, status } = req.body ?? {};
+  if (!Array.isArray(ids) || ids.length === 0) throw new ApiError(400, "יש לבחור לפחות לומדה אחת.");
+  if (typeof status !== "string" || !status.trim()) throw new ApiError(400, "יש לבחור סטטוס.");
+
+  const db = admin.firestore();
+  const now = Timestamp.now();
+  const batch = db.batch();
+  for (const id of ids) {
+    batch.update(db.collection("lomdas").doc(id), { status, updatedAt: now });
+  }
+  await batch.commit();
+  res.json({ ok: true, updated: ids.length });
+});
+
+lomdasRouter.post("/bulk/renew", async (req, res) => {
+  const { ids, mode } = req.body ?? {};
+  if (!Array.isArray(ids) || ids.length === 0) throw new ApiError(400, "יש לבחור לפחות לומדה אחת.");
+  if (mode !== "year" && mode !== "calendarYear") {
+    throw new ApiError(400, "יש לבחור מצב חידוש: שנה קדימה או שנה קלנדרית.");
+  }
+
+  const db = admin.firestore();
+  const refs = ids.map((id: string) => db.collection("lomdas").doc(id));
+  const docs = await db.getAll(...refs);
+  const now = Timestamp.now();
+  const batch = db.batch();
+  let renewed = 0;
+  for (const doc of docs) {
+    if (!doc.exists) continue;
+    const currentEnd = (doc.data()!.licenseEndDate as Timestamp).toDate();
+    const { start, end } = computeRenewedDates(currentEnd, mode as RenewMode);
+    batch.update(doc.ref, {
+      licenseStartDate: Timestamp.fromDate(start),
+      licenseEndDate: Timestamp.fromDate(end),
+      updatedAt: now,
+    });
+    renewed++;
+  }
+  await batch.commit();
+  res.json({ ok: true, renewed });
+});
+
+lomdasRouter.post("/bulk/delete", async (req, res) => {
+  const { ids } = req.body ?? {};
+  if (!Array.isArray(ids) || ids.length === 0) throw new ApiError(400, "יש לבחור לפחות לומדה אחת.");
+
+  const db = admin.firestore();
+  const batch = db.batch();
+  for (const id of ids as string[]) {
+    const ref = db.collection("lomdas").doc(id);
+    const [tasksSnap, filesSnap] = await Promise.all([ref.collection("tasks").get(), ref.collection("files").get()]);
+    tasksSnap.docs.forEach((d) => batch.delete(d.ref));
+    filesSnap.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(ref);
+  }
+  await batch.commit();
+  res.json({ ok: true, deleted: ids.length });
+});
+
 lomdasRouter.get("/:id/tasks", async (req, res) => {
   await findOr404("lomdas", req.params.id);
   const snap = await admin

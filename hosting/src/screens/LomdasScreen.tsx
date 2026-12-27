@@ -35,6 +35,7 @@ import {
   useApi,
   useSubmit,
   type FormFieldElement,
+  type RenewMode,
 } from "./common";
 
 const LOMDA_STATUS_BADGE: Record<string, string> = {
@@ -153,6 +154,20 @@ function LomdaList({
   const [quick, setQuick] = useState<LomdaPreset | null>(
     preset === "active" || preset === "openThisMonth" ? preset : null
   );
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleSelectedAll = (ids: string[], checked: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
+      return next;
+    });
 
   return (
     <section className="card">
@@ -231,6 +246,16 @@ function LomdaList({
                   </select>
                 </label>
               </div>
+              {selected.size > 0 && (
+                <LomdaBulkToolbar
+                  selectedIds={Array.from(selected)}
+                  onDone={() => {
+                    setSelected(new Set());
+                    lomdas.reload();
+                  }}
+                  onCancel={() => setSelected(new Set())}
+                />
+              )}
               {rows.length === 0 ? (
                 <p className="muted">אין לומדות מתאימות לסינון.</p>
               ) : (
@@ -251,7 +276,14 @@ function LomdaList({
                               <span className="lead-group-count">{g.rows.length}</span>
                             </span>
                           </summary>
-                          <LomdaTable rows={g.rows} clientName={clientName} onOpen={onOpen} />
+                          <LomdaTable
+                            rows={g.rows}
+                            clientName={clientName}
+                            onOpen={onOpen}
+                            selected={selected}
+                            onToggle={toggleSelected}
+                            onToggleAll={toggleSelectedAll}
+                          />
                         </details>
                       ))}
                     </div>
@@ -270,11 +302,18 @@ function LomdaTable({
   rows,
   clientName,
   onOpen,
+  selected,
+  onToggle,
+  onToggleAll,
 }: {
   rows: Lomda[];
   clientName: (id?: string | null) => string;
   onOpen: (id: string) => void;
+  selected: Set<string>;
+  onToggle: (id: string) => void;
+  onToggleAll: (ids: string[], checked: boolean) => void;
 }) {
+  const allChecked = rows.length > 0 && rows.every((l) => selected.has(l.id));
   return (
     <table className="lomdas-table">
       <thead>
@@ -285,6 +324,14 @@ function LomdaTable({
           <th className="hide-on-mobile">סטטוס</th>
           <th className="hide-on-mobile">תחילת רישיון</th>
           <th className="hide-on-mobile">סיום רישיון</th>
+          <th className="lomda-select-col">
+            <input
+              type="checkbox"
+              checked={allChecked}
+              onChange={(e) => onToggleAll(rows.map((l) => l.id), e.target.checked)}
+              aria-label="בחירת כל הלומדות בקבוצה"
+            />
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -305,10 +352,92 @@ function LomdaTable({
             </td>
             <td className="hide-on-mobile">{formatDate(l.licenseStartDate)}</td>
             <td className="hide-on-mobile">{formatDate(l.licenseEndDate)}</td>
+            <td className="lomda-select-col" onClick={(e) => e.stopPropagation()}>
+              <input
+                type="checkbox"
+                checked={selected.has(l.id)}
+                onChange={() => onToggle(l.id)}
+                aria-label="בחירת הלומדה"
+              />
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** סרגל פעולות קבוצתיות על הלומדות שנבחרו בצ'קבוקסים: שינוי סטטוס, חידוש רישיון, מחיקה. */
+function LomdaBulkToolbar({
+  selectedIds,
+  onDone,
+  onCancel,
+}: {
+  selectedIds: string[];
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const [status, setStatus] = useState("");
+  const [renewMode, setRenewMode] = useState<RenewMode>("year");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function applyStatus() {
+    if (!status) return;
+    run(() => sendJson("/lomdas/bulk/status", "PATCH", { ids: selectedIds, status }));
+  }
+
+  function renew() {
+    run(() => sendJson("/lomdas/bulk/renew", "POST", { ids: selectedIds, mode: renewMode }));
+  }
+
+  function remove() {
+    if (!window.confirm(`למחוק לצמיתות ${selectedIds.length} לומדות?`)) return;
+    run(() => sendJson("/lomdas/bulk/delete", "POST", { ids: selectedIds }));
+  }
+
+  return (
+    <div className="toolbar lomda-bulk-toolbar">
+      <span className="status-pill">נבחרו {selectedIds.length} לומדות</span>
+      <select value={status} onChange={(e) => setStatus(e.target.value)} disabled={busy}>
+        <option value="">שינוי סטטוס ל...</option>
+        {LOMDA_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      <button type="button" className="secondary" onClick={applyStatus} disabled={busy || !status}>
+        עדכון סטטוס
+      </button>
+      <select value={renewMode} onChange={(e) => setRenewMode(e.target.value as RenewMode)} disabled={busy}>
+        <option value="year">שנה קדימה מהסיום הנוכחי</option>
+        <option value="calendarYear">עד סוף השנה הקלנדרית</option>
+      </select>
+      <button type="button" className="secondary" onClick={renew} disabled={busy}>
+        חידוש רישיון
+      </button>
+      <button type="button" className="danger" onClick={remove} disabled={busy}>
+        מחיקה
+      </button>
+      <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
+        ביטול בחירה
+      </button>
+      {error && <p className="error">{error}</p>}
+    </div>
   );
 }
 
