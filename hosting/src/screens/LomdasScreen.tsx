@@ -547,6 +547,17 @@ function LomdaForm({
   const [remindersDisabled, setRemindersDisabled] = useState(lomda?.remindersDisabled ?? false);
   const save = useSubmit();
 
+  // תיבת "חידוש רישיון" שמתחת לטופס מעדכנת את תאריכי הרישיון בשרת ישירות (לא
+  // דרך הטופס עצמו) - לכן ה-state הפנימי כאן (שנקבע רק פעם אחת ב-useState
+  // הראשוני) לא היה מתעדכן אחרי חידוש בלי רענון ידני של העמוד.
+  useEffect(() => {
+    setValues((v) => ({
+      ...v,
+      licenseStartDate: isoToDateInput(lomda?.licenseStartDate),
+      licenseEndDate: isoToDateInput(lomda?.licenseEndDate),
+    }));
+  }, [lomda?.licenseStartDate, lomda?.licenseEndDate]);
+
   const set = (key: keyof LomdaValues) => (e: ChangeEvent<FormFieldElement>) => {
     const value = e.target.value;
     setValues((v) => ({ ...v, [key]: value }));
