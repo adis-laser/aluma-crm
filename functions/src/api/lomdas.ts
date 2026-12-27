@@ -211,7 +211,30 @@ lomdasRouter.post("/:id/renewal-email", async (req, res) => {
   const text = `שלום,\nרישיון הלומדה "${lomda.type}" מסתיים בקרוב, ונשמח לחדש אותו עבורכם.\n` +
     `לתיאום, אפשר להשיב למייל זה.\n\nבברכה,\nצוות אלומה`;
 
-  await sendNewHtmlMail(req.authedUser!.uid, client.contactEmail as string, subject, html, text);
+  const sent = await sendNewHtmlMail(req.authedUser!.uid, client.contactEmail as string, subject, html, text);
+
+  // תיעוד המייל שנשלח בהיסטוריית המיילים של הלקוח, כדי שיהיה נראה בכרטיס שלו.
+  const emailRef = admin.firestore().collection("clients").doc(lomda.clientId as string).collection("emails").doc(sent.id);
+  await emailRef.set({
+    id: sent.id,
+    gmailId: sent.id,
+    threadId: null,
+    messageId: null,
+    subject,
+    from: "service@hadrachot.co.il",
+    to: client.contactEmail,
+    cc: "",
+    date: new Date().toISOString(),
+    snippet: text.slice(0, 200),
+    body: text,
+    direction: "sent",
+    accountEmail: "service@hadrachot.co.il",
+    source: "crm",
+    createdAt: Timestamp.now(),
+    createdAuthorName: req.authedUser?.name ?? null,
+    createdAuthorEmail: req.authedUser?.email ?? null,
+  });
+
   res.json({ ok: true });
 });
 
