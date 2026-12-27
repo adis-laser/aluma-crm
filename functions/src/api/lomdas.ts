@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as admin from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { FIXED_TASK_TEMPLATE, TaskStatus } from "../types";
+import { sendNewHtmlMail } from "../integrations/gmail/gmail";
 import { requireRole } from "./auth";
 import {
   ApiError,
@@ -180,6 +181,38 @@ lomdasRouter.post("/:id/renew", async (req, res) => {
     updatedAt: Timestamp.now(),
   });
   res.json(serialize({ id: snap.id, ...(await snap.ref.get()).data() }));
+});
+
+/**
+ * שליחת תזכורת חידוש ללקוח של הלומדה, כמייל HTML עם כפתור "תחזרו אליי" -
+ * נשלח מחשבון ה-Gmail המחובר, אבל בשם כתובת המערכת (לא כתובת המשתמש האישית).
+ */
+lomdasRouter.post("/:id/renewal-email", async (req, res) => {
+  const snap = await findOr404("lomdas", req.params.id);
+  const lomda = snap.data()!;
+  if (!lomda.clientId) throw new ApiError(400, "ללומדה הזו אין לקוח משויך.");
+
+  const clientSnap = await admin.firestore().collection("clients").doc(lomda.clientId as string).get();
+  if (!clientSnap.exists) throw new ApiError(404, "הלקוח לא נמצא.");
+  const client = clientSnap.data()!;
+  if (!client.contactEmail) throw new ApiError(400, "ללקוח הזה אין כתובת אימייל.");
+
+  const subject = `חידוש רישיון לומדה ${lomda.type}`;
+  const replySubject = encodeURIComponent(subject);
+  const html =
+    `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">` +
+    `<p>שלום,</p>` +
+    `<p>רישיון הלומדה "<b>${lomda.type}</b>" מסתיים בקרוב, ונשמח לחדש אותו עבורכם.</p>` +
+    `<p><a href="mailto:service@hadrachot.co.il?subject=${replySubject}" ` +
+    `style="display: inline-block; padding: 12px 24px; background-color: #2563eb; color: #ffffff; ` +
+    `text-decoration: none; border-radius: 6px; font-weight: bold; font-family: Arial, sans-serif;">` +
+    `תחזרו אליי</a></p>` +
+    `<p>בברכה,<br>צוות אלומה</p></div>`;
+  const text = `שלום,\nרישיון הלומדה "${lomda.type}" מסתיים בקרוב, ונשמח לחדש אותו עבורכם.\n` +
+    `לתיאום, אפשר להשיב למייל זה.\n\nבברכה,\nצוות אלומה`;
+
+  await sendNewHtmlMail(req.authedUser!.uid, client.contactEmail as string, subject, html, text);
+  res.json({ ok: true });
 });
 
 /** קבצי הלומדה (למשל הצעת מחיר) - הבייטים כבר הועלו ל-Storage מהדפדפן, כאן רק נרשם המטא-דאטה. */

@@ -491,7 +491,7 @@ function LomdaDetail({
               return `הרישיון חודש עד ${formatDate(saved.licenseEndDate)}.`;
             }}
           />
-          <RenewalMessageButtons client={client} lomdaType={l.type} />
+          <RenewalMessageButtons client={client} lomdaId={l.id} lomdaType={l.type} />
           <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
           <EmailTagCard kind="lomdas" id={l.id} />
           <LomdaFiles lomdaId={l.id} />
@@ -504,7 +504,33 @@ function LomdaDetail({
 }
 
 /** כפתורי שליחת תזכורת חידוש ללקוח (ווטסאפ/מייל), עם סוג הלומדה כערך דינמי בטקסט. */
-function RenewalMessageButtons({ client, lomdaType }: { client: Client | undefined; lomdaType: string }) {
+function RenewalMessageButtons({
+  client,
+  lomdaId,
+  lomdaType,
+}: {
+  client: Client | undefined;
+  lomdaId: string;
+  lomdaType: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function sendEmail() {
+    setBusy(true);
+    setError(null);
+    setSent(false);
+    try {
+      await sendJson(`/lomdas/${lomdaId}/renewal-email`, "POST", {});
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!client || (!client.mainPhone && !client.contactEmail)) return null;
   const text = `שלום, רישיון הלומדה "${lomdaType}" מסתיים, נשמח לחדש.`;
   return (
@@ -520,12 +546,13 @@ function RenewalMessageButtons({ client, lomdaType }: { client: Client | undefin
         </a>
       )}
       {client.contactEmail && (
-        <a
-          className="secondary button-link"
-          href={`mailto:${client.contactEmail}?subject=${encodeURIComponent("חידוש רישיון")}&body=${encodeURIComponent(text)}`}
-        >
-          שליחת תזכורת חידוש במייל
-        </a>
+        <>
+          <button type="button" className="secondary" onClick={sendEmail} disabled={busy}>
+            {busy ? "שולח..." : "שליחת תזכורת חידוש במייל"}
+          </button>
+          {sent && <span className="success">המייל נשלח.</span>}
+          {error && <span className="error">{error}</span>}
+        </>
       )}
     </div>
   );

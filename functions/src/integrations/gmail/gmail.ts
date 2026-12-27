@@ -551,3 +551,67 @@ export async function sendNewMail(
   }
   return { id: json.id, threadId: json.threadId ?? null, accountEmail };
 }
+
+/** גוף מייל HTML מוכן מראש (לא escape) + גרסת טקסט חלופית, לשימוש כש-HTML כבר בנוי מראש (למשל כפתור מעוצב). */
+function htmlMime(html: string, textFallback: string): { contentType: string; payload: string } {
+  const boundary = `aluma-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  const payload = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Wrapped(textFallback),
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Wrapped(html),
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+  return { contentType: `multipart/alternative; boundary="${boundary}"`, payload };
+}
+
+/**
+ * שולח מייל HTML חדש (למשל תזכורת חידוש עם כפתור מעוצב) מחשבון המשתמש המחובר
+ * ל-Gmail, אבל בשם כתובת המערכת (כמו sendReply) - לא מכתובת המשתמש האישית.
+ */
+export async function sendNewHtmlMail(
+  uid: string,
+  to: string,
+  subject: string,
+  html: string,
+  textFallback: string
+): Promise<{ id: string }> {
+  const accountSnap = await admin.firestore().collection("gmailAccounts").doc(uid).get();
+  if (!accountSnap.exists) throw new ApiError(400, "חשבון Gmail לא מחובר.");
+  const account = accountSnap.data() as { refreshToken: string; scope?: string };
+  if (!canSendFromScope(account.scope)) {
+    throw new ApiError(400, "צריך לחבר מחדש את חשבון Gmail כדי לאפשר שליחה.");
+  }
+  const accessToken = await accessTokenFor(account.refreshToken);
+
+  const mime = htmlMime(html, textFallback);
+  const headers = [
+    `From: ${encodeHeaderValue(SERVICE_SENDER_NAME)} <${SERVICE_SENDER}>`,
+    `To: ${to}`,
+    `Subject: ${encodeHeaderValue(subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: ${mime.contentType}`,
+  ];
+  const raw = Buffer.from(`${headers.join("\r\n")}\r\n\r\n${mime.payload}`, "utf8").toString("base64url");
+
+  const res = await fetch(`${GMAIL_API}/messages/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw }),
+  });
+  const json = (await res.json().catch(() => null)) as { id?: string } | null;
+  if (!res.ok || !json?.id) {
+    throw new ApiError(
+      res.status === 403 ? 400 : 502,
+      res.status === 403 ? "צריך לחבר מחדש את חשבון Gmail כדי לאפשר שליחה." : "שליחת המייל נכשלה."
+    );
+  }
+  return { id: json.id };
+}
