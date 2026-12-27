@@ -26,6 +26,7 @@ import {
   formatDate,
   formatFileSize,
   isoToDateInput,
+  phoneToIntl,
   sendJson,
   useApi,
   useSubmit,
@@ -57,12 +58,6 @@ const LEAD_STATUS_BADGE: Record<string, string> = {
 
 function LeadStatusBadge({ status }: { status: string }) {
   return <span className={`badge ${LEAD_STATUS_BADGE[status] ?? "badge-neutral"}`}>{status}</span>;
-}
-
-/** ממיר מספר טלפון ישראלי מקומי (05X...) לפורמט בינלאומי ל-wa.me (ללא +). */
-function phoneToIntl(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return digits.startsWith("0") ? "972" + digits.slice(1) : digits;
 }
 
 function IconPhoneCall() {

@@ -31,6 +31,7 @@ import {
   isoToDateInput,
   numberOrNull,
   numberToInput,
+  phoneToIntl,
   sendJson,
   useApi,
   useSubmit,
@@ -463,6 +464,7 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
               return `הרישיון חודש עד ${formatDate(saved.licenseEndDate)}.`;
             }}
           />
+          <RenewalMessageButtons client={clients.find((c) => c.id === l.clientId)} lomdaType={l.type} />
           <MorningActions lomdaId={l.id} hasPrice={l.annualPrice != null} />
           <EmailTagCard kind="lomdas" id={l.id} />
           <LomdaFiles lomdaId={l.id} />
@@ -470,6 +472,34 @@ function LomdaDetail({ id, clients, onBack }: { id: string; clients: Client[]; o
         </>
       )}
     </Status>
+  );
+}
+
+/** כפתורי שליחת תזכורת חידוש ללקוח (ווטסאפ/מייל), עם סוג הלומדה כערך דינמי בטקסט. */
+function RenewalMessageButtons({ client, lomdaType }: { client: Client | undefined; lomdaType: string }) {
+  if (!client || (!client.mainPhone && !client.contactEmail)) return null;
+  const text = `שלום, רישיון הלומדה "${lomdaType}" מסתיים, נשמח לחדש.`;
+  return (
+    <div className="toolbar">
+      {client.mainPhone && (
+        <a
+          className="secondary button-link"
+          href={`https://wa.me/${phoneToIntl(client.mainPhone)}?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          שליחת תזכורת חידוש בווטסאפ
+        </a>
+      )}
+      {client.contactEmail && (
+        <a
+          className="secondary button-link"
+          href={`mailto:${client.contactEmail}?subject=${encodeURIComponent("חידוש רישיון")}&body=${encodeURIComponent(text)}`}
+        >
+          שליחת תזכורת חידוש במייל
+        </a>
+      )}
+    </div>
   );
 }
 

@@ -240,3 +240,9 @@ export function numberOrNull(v: string): number | null {
 export function emptyToNull(v: string): string | null {
   return v.trim() === "" ? null : v.trim();
 }
+
+/** ממיר מספר טלפון ישראלי מקומי (05X...) לפורמט בינלאומי ל-wa.me (ללא +). */
+export function phoneToIntl(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.startsWith("0") ? "972" + digits.slice(1) : digits;
+}

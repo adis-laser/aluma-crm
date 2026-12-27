@@ -222,6 +222,19 @@ button.secondary:hover:not(:disabled) {
   background: #e2e7f0;
 }
 
+/* כפתור בעיצוב "secondary" שהוא בעצם קישור <a> (למשל פתיחת ווטסאפ/מייל). */
+a.button-link {
+  display: inline-block;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+a.button-link:hover {
+  background: #e2e7f0;
+}
+
 button.danger {
   background: #fdecea;
   color: #b3261e;
