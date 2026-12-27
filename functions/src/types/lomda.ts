@@ -60,6 +60,9 @@ export interface Lomda {
   notes?: string;
   /** סטטוס שליחת הודעת חידוש (מונדיי: "שליחת הודעות חידוש") - שלח הודעה/נשלח בהצלחה. */
   renewalMessageStatus?: string;
+  /** תאריך סיום הרישיון שעבורו כבר נשלחה תזכורת אוטומטית (21/7 ימים לפני) - מונע כפילות, ומתאפס אוטומטית בחידוש. */
+  renewal21ReminderSentFor?: string;
+  renewal7ReminderSentFor?: string;
   /** רשימת השדות שיהיו בטופס ההרשמה/החתימה של הלומדה (למשל שם, ת"ז, מייל, ענף). */
   formFieldsList?: string;
   /** מלל האיגרת/המכתב הנלווה ללומדה. */

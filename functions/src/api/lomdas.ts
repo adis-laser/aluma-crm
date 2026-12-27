@@ -2,6 +2,8 @@ import { Router } from "express";
 import * as admin from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { FIXED_TASK_TEMPLATE, TaskStatus } from "../types";
+import { buildRenewalReminderEmail } from "../emails/renewalReminder";
+import { logClientEmail } from "../emails/clientEmailLog";
 import { sendNewHtmlMail } from "../integrations/gmail/gmail";
 import { requireRole } from "./auth";
 import {
@@ -197,59 +199,18 @@ lomdasRouter.post("/:id/renewal-email", async (req, res) => {
   const client = clientSnap.data()!;
   if (!client.contactEmail) throw new ApiError(400, "ללקוח הזה אין כתובת אימייל.");
 
-  const subject = `חידוש רישיון לומדה ${lomda.type}`;
-  const replySubject = encodeURIComponent(subject);
-  const logoUrl = "https://aluma-crm.web.app/email/aluma-logo.png";
-  const html =
-    `<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f6fb;padding:24px 0;">` +
-    `<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;` +
-    `box-shadow:0 1px 4px rgba(0,0,0,0.08);">` +
-    `<div style="background:#1e3a8a;padding:20px 24px;text-align:center;">` +
-    `<img src="${logoUrl}" alt="אלומה בטיחות ופיתוח הדרכות" width="140" style="display:inline-block;">` +
-    `</div>` +
-    `<div style="padding:28px 24px;">` +
-    `<h2 style="margin:0 0 16px;color:#1e293b;font-size:18px;">תזכורת חידוש רישיון</h2>` +
-    `<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.7;">שלום,</p>` +
-    `<p style="margin:0 0 20px;color:#334155;font-size:15px;line-height:1.7;">` +
-    `רישיון הלומדה "<b>${lomda.type}</b>" מסתיים בקרוב, ונשמח לחדש אותו עבורכם.</p>` +
-    `<div style="text-align:center;margin:28px 0;">` +
-    `<a href="mailto:service@hadrachot.co.il?subject=${replySubject}" ` +
-    `style="display:inline-block;padding:14px 32px;background-color:#2563eb;color:#ffffff;` +
-    `text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;font-family:Arial,sans-serif;">` +
-    `תחזרו אליי</a></div>` +
-    `<p style="margin:0;color:#64748b;font-size:13px;line-height:1.6;">אפשר גם פשוט להשיב למייל הזה.</p>` +
-    `</div>` +
-    `<div style="background:#f8fafc;padding:18px 24px;text-align:center;border-top:1px solid #e2e8f0;">` +
-    `<p style="margin:0;color:#475569;font-size:13px;">בברכה, <b>צוות אלומה</b></p>` +
-    `<p style="margin:4px 0 0;font-size:12px;">` +
-    `<a href="mailto:adis@hadrachot.co.il" style="color:#2563eb;text-decoration:none;">adis@hadrachot.co.il</a> · ` +
-    `<a href="https://www.hadrachot.co.il" style="color:#2563eb;text-decoration:none;">www.hadrachot.co.il</a></p>` +
-    `</div></div></div>`;
-  const text = `שלום,\nרישיון הלומדה "${lomda.type}" מסתיים בקרוב, ונשמח לחדש אותו עבורכם.\n` +
-    `לתיאום, אפשר להשיב למייל זה.\n\nבברכה,\nצוות אלומה`;
-
+  const { subject, html, text } = buildRenewalReminderEmail(lomda.type as string);
   const sent = await sendNewHtmlMail(req.authedUser!.uid, client.contactEmail as string, subject, html, text);
 
   // תיעוד המייל שנשלח בהיסטוריית המיילים של הלקוח, כדי שיהיה נראה בכרטיס שלו.
-  const emailRef = admin.firestore().collection("clients").doc(lomda.clientId as string).collection("emails").doc(sent.id);
-  await emailRef.set({
-    id: sent.id,
-    gmailId: sent.id,
-    threadId: null,
-    messageId: null,
+  await logClientEmail({
+    clientId: lomda.clientId as string,
+    sentId: sent.id,
     subject,
-    from: "service@hadrachot.co.il",
-    to: client.contactEmail,
-    cc: "",
-    date: new Date().toISOString(),
-    snippet: text.slice(0, 200),
+    to: client.contactEmail as string,
     body: text,
-    direction: "sent",
-    accountEmail: "service@hadrachot.co.il",
-    source: "crm",
-    createdAt: Timestamp.now(),
-    createdAuthorName: req.authedUser?.name ?? null,
-    createdAuthorEmail: req.authedUser?.email ?? null,
+    authorName: req.authedUser?.name ?? null,
+    authorEmail: req.authedUser?.email ?? null,
   });
 
   res.json({ ok: true });

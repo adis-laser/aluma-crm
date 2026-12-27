@@ -3,6 +3,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { syncAllAccounts } from "./integrations/gmail/gmail";
 import { sendDueFollowUpReminders } from "./jobs/leadReminders";
+import { sendDueRenewalReminders } from "./jobs/renewalReminders";
 
 admin.initializeApp();
 
@@ -31,5 +32,13 @@ export const leadFollowUpReminders = onSchedule(
   { schedule: "0 7 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
   async () => {
     await sendDueFollowUpReminders();
+  }
+);
+
+/** תזכורות חידוש רישיון אוטומטיות: פעם ביום בבוקר, מייל ללקוחות שהרישיון מסתיים בעוד 3 שבועות או שבוע. */
+export const renewalReminders = onSchedule(
+  { schedule: "0 8 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  async () => {
+    await sendDueRenewalReminders();
   }
 );
