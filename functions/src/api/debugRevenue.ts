@@ -20,10 +20,11 @@ debugRevenueRouter.get("/", async (req, res) => {
   const rows = snap.docs
     .map((d) => {
       const data = d.data();
-      const date = data.licenseStartDate?.toDate ? data.licenseStartDate.toDate() : null;
+      const raw = data.licenseStartDate;
+      const date = raw?.toDate ? raw.toDate() : raw ? new Date(raw) : null;
       return { id: d.id, date, data };
     })
-    .filter((r) => r.date && r.date.getFullYear() === year && r.date.getMonth() === month)
+    .filter((r) => r.date && !isNaN(r.date.getTime()) && r.date.getFullYear() === year && r.date.getMonth() === month)
     .map((r) => ({
       id: r.id,
       type: r.data.type,
