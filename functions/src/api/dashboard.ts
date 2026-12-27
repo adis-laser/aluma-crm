@@ -73,7 +73,9 @@ async function countOf(query: admin.firestore.Query): Promise<number> {
  * - newLeads: לידים בסטטוס "ליד חדש" שנוצרו בחלון (ברירת מחדל: החודש).
  * - lomdasToOpenThisMonth: לומדות שתאריך היעד לפתיחה שלהן בחודש.
  * - activeLomdas: סך הלומדות בסטטוס "פעיל".
- * - licensesEndingThisMonth: לפי לומדה (לא לפי לקוח) - רישיון שמסתיים בחודש.
+ * - licensesEndingThisMonth: לפי לומדה (לא לפי לקוח) - רישיון שמסתיים בחודש,
+ *   לא כולל לומדות "לא פעיל" או עם חידוש אוטומטי - כמו הסינון "סיום רישיון"
+ *   במסך הלומדות, כדי שהמספר בכרטיס יתאים למה שרואים אחרי לחיצה עליו.
  * - activeLomdasByClient: מפה clientId -> מספר לומדות פעילות.
  */
 async function buildSummary(query: Record<string, unknown>) {
@@ -82,7 +84,7 @@ async function buildSummary(query: Record<string, unknown>) {
   const leads = leadsWindow(query);
   const lomdas = db.collection("lomdas");
 
-  const [newLeads, lomdasToOpen, licensesEnding, activeSnap] = await Promise.all([
+  const [newLeads, lomdasToOpen, licensesEndingSnap, activeSnap] = await Promise.all([
     countOf(
       db
         .collection("leads")
@@ -95,13 +97,16 @@ async function buildSummary(query: Record<string, unknown>) {
         .where("openTargetDate", ">=", month.from)
         .where("openTargetDate", "<", month.to)
     ),
-    countOf(
-      lomdas
-        .where("licenseEndDate", ">=", month.from)
-        .where("licenseEndDate", "<", month.to)
-    ),
+    lomdas
+      .where("licenseEndDate", ">=", month.from)
+      .where("licenseEndDate", "<", month.to)
+      .select("status", "autoRenew")
+      .get(),
     lomdas.where("status", "==", "פעיל").select("clientId").get(),
   ]);
+  const licensesEnding = licensesEndingSnap.docs.filter(
+    (d) => d.get("status") !== "לא פעיל" && d.get("autoRenew") !== true
+  ).length;
 
   const activeByClient: Record<string, number> = {};
   for (const doc of activeSnap.docs) {
