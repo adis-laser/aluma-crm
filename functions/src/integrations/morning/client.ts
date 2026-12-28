@@ -1,12 +1,13 @@
 /**
  * לקוח HTTP דק ל-API של Morning (המותג הקודם: חשבונית ירוקה / Green Invoice).
- * דורש משתנים: MORNING_API_KEY_ID, MORNING_API_KEY_SECRET (מפתח API מתוך חשבון Morning,
- * לא קיימים עדיין בסביבה הזו - יש להגדיר אותם לפני שהאינטגרציה תעבוד בפועל).
+ * דורש משתנים: MORNING_API_KEY_ID, MORNING_API_KEY_SECRET (מפתח API מתוך חשבון Morning).
  * MORNING_API_BASE_URL אופציונלי. ברירת המחדל היא כתובת חשבונית ירוקה, כי
  * העסק עבר מיתוג ל-Morning. סוגי המסמך ומבנה שורת ה-income אומתו מול סכימת
  * ה-API האמיתית (מחבר ה-MCP של Morning); מבנה ה-auth (/account/token) טרם
  * נבדק בפועל מול חשבון אמיתי - יש לאמת לפני ייצור.
  */
+
+import { ApiError } from "../../api/utils";
 
 const DEFAULT_BASE_URL = "https://api.greeninvoice.co.il/api/v1";
 
@@ -20,9 +21,7 @@ function getConfig(): { id: string; secret: string; baseUrl: string } {
   const id = process.env.MORNING_API_KEY_ID;
   const secret = process.env.MORNING_API_KEY_SECRET;
   if (!id || !secret) {
-    throw new Error(
-      "MORNING_API_KEY_ID / MORNING_API_KEY_SECRET חסרים. הגדירו אותם בסביבה לפני השימוש ב-Morning (מפתח API מתוך חשבון Morning)."
-    );
+    throw new ApiError(400, "חסר מפתח API למורנינג (MORNING_API_KEY_ID / MORNING_API_KEY_SECRET) בהגדרות השרת. יש להגדיר אותו לפני הפקת הצעת מחיר.");
   }
   return {
     id,
@@ -53,7 +52,7 @@ async function getToken(): Promise<string> {
     | { accessToken?: string; expiresAt?: number }
     | null;
   if (!res.ok || !json?.accessToken) {
-    throw new Error(`Morning auth error: ${res.status} ${JSON.stringify(json)}`);
+    throw new ApiError(502, `האימות מול מורנינג נכשל (${res.status}). יש לבדוק את מפתח ה-API.`);
   }
   cachedToken = {
     token: json.accessToken,
@@ -80,7 +79,7 @@ export async function request<T>(
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(`Morning API error: ${res.status} ${JSON.stringify(json)}`);
+    throw new ApiError(502, `קריאה למורנינג נכשלה (${res.status}): ${JSON.stringify(json)}`);
   }
   return json as T;
 }
