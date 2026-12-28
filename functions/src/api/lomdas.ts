@@ -4,6 +4,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { FIXED_TASK_TEMPLATE, TaskStatus } from "../types";
 import { buildRenewalReminderEmail } from "../emails/renewalReminder";
 import { logClientEmail } from "../emails/clientEmailLog";
+import { recordRenewalReminderSent } from "../emails/renewalReminderLog";
 import { sendNewHtmlMail } from "../integrations/gmail/gmail";
 import { requireRole } from "./auth";
 import {
@@ -211,6 +212,13 @@ lomdasRouter.post("/:id/renewal-email", async (req, res) => {
     body: text,
     authorName: req.authedUser?.name ?? null,
     authorEmail: req.authedUser?.email ?? null,
+  });
+  await recordRenewalReminderSent({
+    lomdaId: req.params.id,
+    clientId: lomda.clientId as string,
+    clientName: (client.name as string) ?? "",
+    lomdaType: lomda.type as string,
+    window: "manual",
   });
 
   res.json({ ok: true });

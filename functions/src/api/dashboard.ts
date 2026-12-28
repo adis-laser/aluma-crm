@@ -133,6 +133,31 @@ dashboardRouter.get("/", async (req, res) => {
   res.json(await buildSummary(req.query));
 });
 
+/** GET /api/dashboard/renewal-reminders-sent - תזכורות חידוש שנשלחו (ידני ואוטומטי), החדשות קודם. */
+dashboardRouter.get("/renewal-reminders-sent", async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 20, 100);
+  const snap = await admin
+    .firestore()
+    .collection("renewalReminderLog")
+    .orderBy("sentAt", "desc")
+    .limit(limit)
+    .get();
+  res.json(
+    snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        lomdaId: data.lomdaId,
+        clientId: data.clientId,
+        clientName: data.clientName,
+        lomdaType: data.lomdaType,
+        window: data.window,
+        sentAt: (data.sentAt as admin.firestore.Timestamp).toDate().toISOString(),
+      };
+    })
+  );
+});
+
 /** GET /api/dashboard/open-tasks - משימות לומדה פתוחות (collectionGroup על פני כל הלומדות), הישנות ביותר קודם. */
 dashboardRouter.get("/open-tasks", async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 10, 50);

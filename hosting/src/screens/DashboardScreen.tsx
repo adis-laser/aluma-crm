@@ -1,6 +1,55 @@
 import { useMemo, useState, type ReactElement } from "react";
-import type { Client, DashboardSummary, Lead, Lomda, LomdaTask } from "../types";
+import type { Client, DashboardSummary, Lead, Lomda, LomdaTask, RenewalReminderLogEntry } from "../types";
 import { Status, formatCurrency, formatDate, useApi } from "./common";
+
+const REMINDER_WINDOW_LABEL: Record<RenewalReminderLogEntry["window"], string> = {
+  manual: "נשלח ידנית",
+  "21": "3 שבועות לפני",
+  "7": "שבוע לפני",
+};
+
+/** תזכורות חידוש שנשלחו ללקוחות (ידני ואוטומטי), החדשות קודם - "למי נשלחה אתראה". */
+function RenewalRemindersSentCard({ onOpenLomda }: { onOpenLomda?: (lomdaId: string) => void }) {
+  const entries = useApi<RenewalReminderLogEntry[]>("/dashboard/renewal-reminders-sent?limit=20");
+
+  return (
+    <div className="card accent accent-blue">
+      <h2>תזכורות חידוש שנשלחו</h2>
+      <Status state={entries}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">עדיין לא נשלחו תזכורות חידוש.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>לקוח</th>
+                  <th>לומדה</th>
+                  <th>סוג</th>
+                  <th>נשלח בתאריך</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr
+                    key={r.id}
+                    className={onOpenLomda ? "row-link" : undefined}
+                    onClick={onOpenLomda ? () => onOpenLomda(r.lomdaId) : undefined}
+                  >
+                    <td>{r.clientName || "—"}</td>
+                    <td>{r.lomdaType}</td>
+                    <td>{REMINDER_WINDOW_LABEL[r.window]}</td>
+                    <td>{formatDate(r.sentAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+      </Status>
+    </div>
+  );
+}
 
 const MONTH_NAMES = [
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
@@ -487,6 +536,8 @@ export function DashboardScreen({
           </div>
         )}
       </Status>
+
+      <RenewalRemindersSentCard onOpenLomda={onOpenLomda} />
 
       <section className="card accent accent-blue">
         <h2>לידים חדשים</h2>

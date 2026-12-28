@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { buildRenewalReminderEmail } from "../emails/renewalReminder";
 import { logClientEmail } from "../emails/clientEmailLog";
+import { recordRenewalReminderSent } from "../emails/renewalReminderLog";
 import { canSendFromScope, sendNewHtmlMail } from "../integrations/gmail/gmail";
 
 const ISRAEL_TZ = "Asia/Jerusalem";
@@ -79,6 +80,13 @@ export async function sendDueRenewalReminders(): Promise<void> {
           subject,
           to: client.contactEmail as string,
           body: text,
+        });
+        await recordRenewalReminderSent({
+          lomdaId: doc.id,
+          clientId: data.clientId as string,
+          clientName: (client.name as string) ?? "",
+          lomdaType: data.type as string,
+          window: days === 21 ? "21" : "7",
         });
         await doc.ref.update({ [field]: endIso });
       } catch (err) {

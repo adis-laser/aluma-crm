@@ -80,6 +80,16 @@ export interface DashboardSummary {
   activeLomdasByClient: Record<string, number>;
 }
 
+export interface RenewalReminderLogEntry {
+  id: string;
+  lomdaId: string;
+  clientId: string;
+  clientName: string;
+  lomdaType: string;
+  window: "manual" | "21" | "7";
+  sentAt: string;
+}
+
 export interface Lead {
   id: string;
   companyName: string;
