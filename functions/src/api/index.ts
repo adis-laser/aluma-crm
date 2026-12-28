@@ -4,6 +4,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { clientsRouter } from "./clients";
 import { customFieldsRouter } from "./customFields";
 import { dashboardRouter } from "./dashboard";
+import { debugQuoteRouter } from "./debugQuote";
 import { gmailRouter } from "./gmail";
 import { notificationsRouter, publicNotificationCount } from "./notifications";
 import { searchRouter } from "./search";
@@ -25,6 +26,7 @@ app.use(express.json());
 /** ציבורי, קריאה בלבד, בלי כניסה: מספר ההתראות הפתוחות של הבעלים (לווידג'ט). */
 app.get("/api/public/notification-count", publicNotificationCount);
 
+app.use("/api/debug-quote", debugQuoteRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/gmail", gmailRouter);
 app.use("/api/notifications", notificationsRouter);

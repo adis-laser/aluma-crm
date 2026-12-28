@@ -107,7 +107,7 @@ function parseAmount(text: string | null | undefined): number | null {
   return numbers?.length === 1 ? Number(numbers[0]) : null;
 }
 
-async function priceQuote(employees: number, items: QuoteItem[]) {
+export async function priceQuote(employees: number, items: QuoteItem[]) {
   const db = admin.firestore();
   const [licenseSnap, lmsSnap] = await Promise.all([
     db.collection("licensePrices").get(),
