@@ -1,16 +1,24 @@
 const LOGO_URL = "https://aluma-crm.web.app/email/aluma-logo.png";
 
 const STEP_SUBJECT: Record<1 | 2 | 3, string> = {
-  1: "המשך לפנייה שלכם",
-  2: "עדיין כאן בשבילכם",
-  3: "פנייה אחרונה במעקב",
+  1: "בואו נסגור את זה ביחד",
+  2: "לא רוצים שתפספסו את זה",
+  3: "ההזדמנות האחרונה להתקדם",
+};
+
+const STEP_CTA: Record<1 | 2 | 3, string> = {
+  1: "קבעו שיחה עכשיו ←",
+  2: "דברו איתנו ←",
+  3: "סגרו את זה עכשיו ←",
 };
 
 function stepBody(step: 1 | 2 | 3, lomdaType: string | undefined): string {
-  const about = lomdaType ? `לגבי <b>"${lomdaType}"</b> ` : "";
-  if (step === 1) return `פניתם אלינו לאחרונה ${about}, ורצינו לוודא שקיבלתם את כל המידע שצריך. נשמח לענות על כל שאלה ולהמשיך מכאן.`;
-  if (step === 2) return `עדיין כאן בשבילכם ${about}- אם יש שאלות נוספות, או שתרצו שנתאם שיחה קצרה, אנחנו זמינים.`;
-  return `זו הפנייה האחרונה שלנו במעקב האוטומטי ${about}. אם זה עדיין רלוונטי עבורכם נשמח לשמוע מכם, ואם לא - אין צורך לעשות דבר.`;
+  const about = lomdaType ? `ב<b>"${lomdaType}"</b> ` : "";
+  if (step === 1)
+    return `ראינו שהתעניינתם ${about}- ואנחנו כאן כדי לעזור לכם להתקדם מהר ופשוט. שיחה קצרה של כמה דקות, וסוגרים ביחד את כל הפרטים.`;
+  if (step === 2)
+    return `ארגונים רבים כבר סוגרים איתנו את זה ${about}החודש - לא רוצים שתישארו מאחור. השאירו לנו הודעה ונחזור אליכם עוד היום.`;
+  return `זו ההזדמנות האחרונה שלנו ליצור קשר במעקב האוטומטי ${about}. אם זה עדיין רלוונטי - עכשיו הזמן הכי טוב להתקדם, לפני שסוגרים את התיק.`;
 }
 
 function stepDots(step: 1 | 2 | 3): string {
@@ -60,7 +68,7 @@ export function buildLeadFollowUpEmail(
     `<a href="mailto:service@hadrachot.co.il?subject=${encodeURIComponent(subject)}" ` +
     `style="display:inline-block;padding:14px 36px;background-color:#2563eb;color:#ffffff;` +
     `text-decoration:none;border-radius:999px;font-weight:bold;font-size:15px;font-family:Arial,sans-serif;` +
-    `box-shadow:0 2px 6px rgba(37,99,235,0.35);">תחזרו אליי ←</a></div>` +
+    `box-shadow:0 2px 6px rgba(37,99,235,0.35);">${STEP_CTA[step]}</a></div>` +
     `<p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.6;text-align:center;">אפשר גם פשוט להשיב למייל הזה.</p>` +
     `</div>` +
     `<div style="background:#f8fafc;padding:18px 24px;text-align:center;border-top:1px solid #e2e8f0;">` +
