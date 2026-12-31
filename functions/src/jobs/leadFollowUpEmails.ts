@@ -10,10 +10,9 @@ const INTERVAL_MS = 2 * 24 * 60 * 60 * 1000;
 const MAX_EMAILS = 3;
 
 /**
- * רצף פולואפ אוטומטי ללידים: עד 3 מיילים, כל יומיים, מתחיל מרגע יצירת הליד. רץ פעם ביום
- * (ר' index.ts) וסורק את כל הלידים, כדי לא להסתמך על אינדקס Firestore לשדה שחלק מהמסמכים
- * (לידים ישנים, לפני התכונה) לא מכילים בכלל. followUpEmailsSent לא מוגדר = ליד ישן, לא נכנס
- * לרצף - רק לידים חדשים (שנוצרים עם 0 מההתחלה) מקבלים אותו.
+ * רצף פולואפ אוטומטי ללידים: עד 3 מיילים, כל יומיים, מתחיל מרגע יצירת הליד (או, לליד ישן
+ * שעדיין פעיל, מההרצה הראשונה של התכונה הזו). רץ פעם ביום (ר' index.ts) וסורק את כל הלידים
+ * (לא שאילתת אינדקס) כי followUpEmailsSent לא קיים בלידים ישנים - חסר נחשב 0.
  */
 export async function sendDueLeadFollowUpEmails(): Promise<void> {
   const db = admin.firestore();
@@ -31,8 +30,8 @@ export async function sendDueLeadFollowUpEmails(): Promise<void> {
 
   for (const doc of snap.docs) {
     const data = doc.data();
-    const sentCount = data.followUpEmailsSent as number | undefined;
-    if (sentCount === undefined || sentCount >= MAX_EMAILS) continue;
+    const sentCount = (data.followUpEmailsSent as number | undefined) ?? 0;
+    if (sentCount >= MAX_EMAILS) continue;
     if (data.followUpEmailStoppedAt) continue;
     if (SKIP_STATUSES.has(data.status as string)) continue;
     if (!data.email) continue;

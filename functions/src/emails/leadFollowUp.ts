@@ -21,7 +21,8 @@ export function buildLeadFollowUpEmail(
   step: 1 | 2 | 3,
   unsubscribeUrl: string
 ): { subject: string; html: string; text: string } {
-  const greeting = lead.contactName ? `שלום ${lead.contactName},` : "שלום,";
+  const name = lead.contactName || lead.companyName;
+  const greeting = `שלום ${name},`;
   const subject = STEP_SUBJECT[step];
   const body = STEP_BODY[step];
   const html =
