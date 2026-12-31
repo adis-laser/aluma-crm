@@ -44,9 +44,14 @@ export const renewalReminders = onSchedule(
   }
 );
 
-/** רצף פולואפ אוטומטי ללידים חדשים: עד 3 מיילים, כל יומיים, עם קישור הפסקת שליחה בכל מייל. */
+/**
+ * רצף פולואפ אוטומטי ללידים: עד 3 מיילים, כל יומיים, עם קישור הפסקת שליחה בכל מייל.
+ * רץ כל שעה בין 09:00-14:00, בימים א'-ה' בלבד (0=ראשון...4=חמישי) - לא בסופ"ש. מגבלת שליחות
+ * לכל הרצה (ר' leadFollowUpEmails.ts) מפזרת תור גדול (למשל לידים ישנים) על פני כמה הרצות/ימים,
+ * במקום לשלוח לכולם במכה אחת בהרצה הראשונה.
+ */
 export const leadFollowUpEmails = onSchedule(
-  { schedule: "0 9 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  { schedule: "0 9-14 * * 0-4", timeZone: "Asia/Jerusalem", region: "us-central1" },
   async () => {
     await sendDueLeadFollowUpEmails();
   }
