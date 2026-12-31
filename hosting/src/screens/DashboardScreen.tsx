@@ -1,5 +1,13 @@
 import { useMemo, useState, type ReactElement } from "react";
-import type { Client, DashboardSummary, Lead, Lomda, LomdaTask, RenewalReminderLogEntry } from "../types";
+import type {
+  Client,
+  DashboardSummary,
+  Lead,
+  LeadFollowUpLogEntry,
+  Lomda,
+  LomdaTask,
+  RenewalReminderLogEntry,
+} from "../types";
 import { Status, formatCurrency, formatDate, useApi } from "./common";
 
 const REMINDER_WINDOW_LABEL: Record<RenewalReminderLogEntry["window"], string> = {
@@ -39,6 +47,45 @@ function RenewalRemindersSentCard({ onOpenLomda }: { onOpenLomda?: (lomdaId: str
                     <td>{r.clientName || "—"}</td>
                     <td>{r.lomdaType}</td>
                     <td>{REMINDER_WINDOW_LABEL[r.window]}</td>
+                    <td>{formatDate(r.sentAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+      </Status>
+    </div>
+  );
+}
+
+/** מיילי פולואפ אוטומטיים שנשלחו ללידים, החדשים קודם - "מי קיבל פולואפ". */
+function LeadFollowUpsSentCard() {
+  const entries = useApi<LeadFollowUpLogEntry[]>("/dashboard/lead-followups-sent?limit=20");
+
+  return (
+    <div className="card accent accent-blue">
+      <h2>פולואפ לידים שנשלח</h2>
+      <Status state={entries}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="muted">עדיין לא נשלחו מיילי פולואפ.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>חברה</th>
+                  <th>איש קשר</th>
+                  <th>פנייה</th>
+                  <th>נשלח בתאריך</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.companyName || "—"}</td>
+                    <td>{r.contactName ?? "—"}</td>
+                    <td>{r.step} מתוך 3</td>
                     <td>{formatDate(r.sentAt)}</td>
                   </tr>
                 ))}
@@ -538,6 +585,8 @@ export function DashboardScreen({
       </Status>
 
       <RenewalRemindersSentCard onOpenLomda={onOpenLomda} />
+
+      <LeadFollowUpsSentCard />
 
       <section className="card accent accent-blue">
         <h2>לידים חדשים</h2>

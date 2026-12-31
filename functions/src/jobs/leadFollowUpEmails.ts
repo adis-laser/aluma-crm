@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { buildLeadFollowUpEmail } from "../emails/leadFollowUp";
+import { recordLeadFollowUpSent } from "../emails/leadFollowUpLog";
 import { followUpStopUrl } from "../api/leadsWebhook";
 import { canSendFromScope, sendNewHtmlMail } from "../integrations/gmail/gmail";
 
@@ -70,6 +71,12 @@ export async function sendDueLeadFollowUpEmails(): Promise<void> {
       await doc.ref.update({
         followUpEmailsSent: step,
         followUpEmailLastSentAt: Timestamp.now(),
+      });
+      await recordLeadFollowUpSent({
+        leadId: doc.id,
+        companyName: data.companyName as string,
+        contactName: data.contactName as string | undefined,
+        step,
       });
       sentThisRun++;
     } catch (err) {

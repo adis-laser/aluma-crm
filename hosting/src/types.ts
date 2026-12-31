@@ -90,6 +90,15 @@ export interface RenewalReminderLogEntry {
   sentAt: string;
 }
 
+export interface LeadFollowUpLogEntry {
+  id: string;
+  leadId: string;
+  companyName: string;
+  contactName: string | null;
+  step: 1 | 2 | 3;
+  sentAt: string;
+}
+
 export interface Lead {
   id: string;
   companyName: string;
