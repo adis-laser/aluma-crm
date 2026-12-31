@@ -127,7 +127,9 @@ leadsWebhookRouter.get("/stop-followups", async (req, res) => {
   }
   const ref = admin.firestore().collection("leads").doc(leadId);
   if ((await ref.get()).exists) {
-    await ref.update({ followUpEmailStoppedAt: Timestamp.now() });
+    // הלקוח לחץ "הפסקת שליחה" - מסמנים גם שהוא לא מעוניין, כדי שהליד ירד מהמעקב הפעיל (לא רק מהרצף האוטומטי).
+    const now = Timestamp.now();
+    await ref.update({ followUpEmailStoppedAt: now, status: "קר / לא רלוונטי", updatedAt: now });
   }
   res
     .status(200)
