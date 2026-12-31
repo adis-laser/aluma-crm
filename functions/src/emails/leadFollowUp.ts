@@ -3,13 +3,13 @@ const LOGO_URL = "https://aluma-crm.web.app/email/aluma-logo.png";
 const STEP_SUBJECT: Record<1 | 2 | 3, string> = {
   1: "בואו נסגור את זה ביחד",
   2: "לא רוצים שתפספסו את זה",
-  3: "ההזדמנות האחרונה להתקדם",
+  3: "הזמן הנכון להתקדם",
 };
 
 const STEP_CTA: Record<1 | 2 | 3, string> = {
   1: "קבעו שיחה עכשיו ←",
   2: "דברו איתנו ←",
-  3: "סגרו את זה עכשיו ←",
+  3: "בואו נתקדם ←",
 };
 
 function stepBody(step: 1 | 2 | 3, lomdaType: string | undefined): string {
@@ -18,7 +18,7 @@ function stepBody(step: 1 | 2 | 3, lomdaType: string | undefined): string {
     return `ראינו שהתעניינתם ${about}- ואנחנו כאן כדי לעזור לכם להתקדם מהר ופשוט. שיחה קצרה של כמה דקות, וסוגרים ביחד את כל הפרטים.`;
   if (step === 2)
     return `ארגונים רבים כבר סוגרים איתנו את זה ${about}החודש - לא רוצים שתישארו מאחור. השאירו לנו הודעה ונחזור אליכם עוד היום.`;
-  return `זו ההזדמנות האחרונה שלנו ליצור קשר במעקב האוטומטי ${about}. אם זה עדיין רלוונטי - עכשיו הזמן הכי טוב להתקדם, לפני שסוגרים את התיק.`;
+  return `רצינו לחזור אליכם פעם נוספת ${about}. אם זה עדיין רלוונטי עבורכם - נשמח להתקדם ביחד, ואם לא - אין צורך לעשות דבר.`;
 }
 
 function stepDots(step: 1 | 2 | 3): string {
@@ -55,10 +55,10 @@ export function buildLeadFollowUpEmail(
     `<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;` +
     `box-shadow:0 2px 10px rgba(30,58,138,0.1);">` +
     `<div style="height:5px;background:linear-gradient(90deg,#2563eb,#60a5fa);"></div>` +
-    `<div style="background:#1e3a8a;padding:22px 24px 18px;text-align:center;">` +
+    `<div style="background:#ffffff;padding:22px 24px 18px;text-align:center;border-bottom:1px solid #eef2f7;">` +
     `<img src="${LOGO_URL}" alt="אלומה בטיחות ופיתוח הדרכות" width="140" style="display:inline-block;">` +
     `<div style="margin-top:10px;">${stepDots(step)}` +
-    `<span style="color:#bfdbfe;font-size:11px;margin-right:8px;vertical-align:middle;">פנייה ${step} מתוך 3</span></div>` +
+    `<span style="color:#94a3b8;font-size:11px;margin-right:8px;vertical-align:middle;">פנייה ${step} מתוך 3</span></div>` +
     `</div>` +
     `<div style="padding:30px 26px 24px;">` +
     `${interestBadge}` +

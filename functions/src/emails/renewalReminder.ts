@@ -11,7 +11,7 @@ export function buildRenewalReminderEmail(lomdaType: string): { subject: string;
     `<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f6fb;padding:24px 0;">` +
     `<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;` +
     `box-shadow:0 1px 4px rgba(0,0,0,0.08);">` +
-    `<div style="background:#1e3a8a;padding:20px 24px;text-align:center;">` +
+    `<div style="background:#ffffff;padding:20px 24px;text-align:center;border-bottom:1px solid #eef2f7;">` +
     `<img src="${LOGO_URL}" alt="אלומה בטיחות ופיתוח הדרכות" width="140" style="display:inline-block;">` +
     `</div>` +
     `<div style="padding:28px 24px;">` +
