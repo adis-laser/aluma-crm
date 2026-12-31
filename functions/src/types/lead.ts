@@ -40,6 +40,11 @@ export interface Lead {
   claudeConversationLink?: string;
   /** מזוהה כשהליד נסגר לעסקה ("הומר ללקוח קבוע"). */
   convertedToClientId?: string;
+  /** מספר מיילי הפולואפ האוטומטיים שכבר נשלחו (0-3). לא מוגדר = ליד ישן, לפני התכונה - לא נכנס לרצף. */
+  followUpEmailsSent?: number;
+  followUpEmailLastSentAt?: Timestamp;
+  /** מתעדכן כשהליד לוחץ על "הפסקת שליחה" במייל - עוצר את הרצף האוטומטי. */
+  followUpEmailStoppedAt?: Timestamp;
   notes?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;

@@ -3,6 +3,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { syncAllAccounts } from "./integrations/gmail/gmail";
 import { sendDueFollowUpReminders } from "./jobs/leadReminders";
+import { sendDueLeadFollowUpEmails } from "./jobs/leadFollowUpEmails";
 import { sendDueRenewalReminders } from "./jobs/renewalReminders";
 
 admin.initializeApp();
@@ -40,5 +41,13 @@ export const renewalReminders = onSchedule(
   { schedule: "0 8 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
   async () => {
     await sendDueRenewalReminders();
+  }
+);
+
+/** רצף פולואפ אוטומטי ללידים חדשים: עד 3 מיילים, כל יומיים, עם קישור הפסקת שליחה בכל מייל. */
+export const leadFollowUpEmails = onSchedule(
+  { schedule: "0 9 * * *", timeZone: "Asia/Jerusalem", region: "us-central1" },
+  async () => {
+    await sendDueLeadFollowUpEmails();
   }
 );

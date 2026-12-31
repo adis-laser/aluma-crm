@@ -76,7 +76,7 @@ leadsRouter.post("/", async (req, res) => {
   const body = req.body ?? {};
   requireFields(body, REQUIRED_FIELDS);
   const ref = admin.firestore().collection("leads").doc();
-  const data = { id: ref.id, ...buildNew(body, DATE_FIELDS) };
+  const data = { id: ref.id, followUpEmailsSent: 0, ...buildNew(body, DATE_FIELDS) };
   await ref.set(data);
   res.status(201).json(serialize(data));
 });

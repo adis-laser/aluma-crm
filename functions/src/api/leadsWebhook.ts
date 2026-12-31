@@ -1,9 +1,21 @@
 import { Router } from "express";
 import * as admin from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
+import { createHmac } from "crypto";
 import { ApiError } from "./utils";
 
 export const leadsWebhookRouter = Router();
+
+/** טוקן קצר ובלתי-ניתן-לניחוש לקישור "הפסקת שליחה", חתום עם הסוד הקיים של הטופס הציבורי. */
+function followUpStopToken(leadId: string): string {
+  const secret = process.env.LEADS_WEBHOOK_SECRET ?? "";
+  return createHmac("sha256", secret).update(leadId).digest("hex").slice(0, 24);
+}
+
+/** קישור "הפסקת שליחה" שמוטבע במיילי הפולואפ האוטומטיים - לא דורש התחברות, כי הנמען הוא הליד. */
+export function followUpStopUrl(leadId: string): string {
+  return `https://aluma-crm.web.app/api/leads-webhook/stop-followups?leadId=${encodeURIComponent(leadId)}&token=${followUpStopToken(leadId)}`;
+}
 
 /**
  * שולף שדות מגוף בקשת webhook, בכל אחת מהצורות שטפסי אלמנטור שולחים אותה:
@@ -72,6 +84,7 @@ leadsWebhookRouter.post("/", async (req, res) => {
     companyName,
     source: "טופס באתר",
     status: "ליד חדש",
+    followUpEmailsSent: 0,
     createdAt: now,
     updatedAt: now,
   };
@@ -96,4 +109,29 @@ leadsWebhookRouter.post("/", async (req, res) => {
   });
   await batch.commit();
   res.status(200).json({ ok: true });
+});
+
+const STOP_PAGE_STYLE =
+  'style="font-family: Arial, sans-serif; text-align: center; padding: 60px 20px; direction: rtl;"';
+
+/**
+ * GET /api/leads-webhook/stop-followups?leadId=&token= - קישור "הפסקת שליחה" במיילי הפולואפ
+ * האוטומטיים ללידים. ציבורי (בלי התחברות, כי הנמען הוא הליד) ומוגן בטוקן חתום במקום בסוד גלוי.
+ */
+leadsWebhookRouter.get("/stop-followups", async (req, res) => {
+  const leadId = String(req.query.leadId ?? "");
+  const token = String(req.query.token ?? "");
+  if (!leadId || !token || token !== followUpStopToken(leadId)) {
+    res.status(403).send(`<!doctype html><html dir="rtl" lang="he"><body ${STOP_PAGE_STYLE}><h2>קישור לא תקין</h2></body></html>`);
+    return;
+  }
+  const ref = admin.firestore().collection("leads").doc(leadId);
+  if ((await ref.get()).exists) {
+    await ref.update({ followUpEmailStoppedAt: Timestamp.now() });
+  }
+  res
+    .status(200)
+    .send(
+      `<!doctype html><html dir="rtl" lang="he"><body ${STOP_PAGE_STYLE}><h2>בוצע</h2><p>לא יישלחו אליך יותר הודעות פולואפ אוטומטיות.</p></body></html>`
+    );
 });
