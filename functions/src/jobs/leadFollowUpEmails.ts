@@ -25,7 +25,17 @@ export async function sendDueLeadFollowUpEmails(): Promise<void> {
 
   const snap = await db
     .collection("leads")
-    .select("companyName", "contactName", "email", "status", "createdAt", "followUpEmailsSent", "followUpEmailLastSentAt", "followUpEmailStoppedAt")
+    .select(
+      "companyName",
+      "contactName",
+      "email",
+      "status",
+      "createdAt",
+      "interestedLomdaType",
+      "followUpEmailsSent",
+      "followUpEmailLastSentAt",
+      "followUpEmailStoppedAt"
+    )
     .get();
 
   for (const doc of snap.docs) {
@@ -42,7 +52,11 @@ export async function sendDueLeadFollowUpEmails(): Promise<void> {
 
     const step = (sentCount + 1) as 1 | 2 | 3;
     const { subject, html, text } = buildLeadFollowUpEmail(
-      { companyName: data.companyName as string, contactName: data.contactName as string | undefined },
+      {
+        companyName: data.companyName as string,
+        contactName: data.contactName as string | undefined,
+        interestedLomdaType: data.interestedLomdaType as string | undefined,
+      },
       step,
       followUpStopUrl(doc.id)
     );

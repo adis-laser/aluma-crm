@@ -46,6 +46,8 @@ export interface Lead {
   /** מתעדכן כשהליד לוחץ על "הפסקת שליחה" במייל - עוצר את הרצף האוטומטי. */
   followUpEmailStoppedAt?: Timestamp;
   notes?: string;
+  /** סוג הלומדה שהליד ביקש/התעניין בה (למשל "מניעת הטרדה מינית", "בטיחות בעבודה") - טקסט חופשי. */
+  interestedLomdaType?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   /** מזהה הפריט המקורי במונדיי, למעקב מיגרציה בלבד. */

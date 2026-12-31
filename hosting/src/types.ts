@@ -101,6 +101,7 @@ export interface Lead {
   source: LeadSource;
   status: LeadStatus;
   notes?: string | null;
+  interestedLomdaType?: string | null;
   followUpDate?: string | null;
   convertedToClientId?: string | null;
   /** שדות מותאמים: מזהה הגדרה -> ערך. */

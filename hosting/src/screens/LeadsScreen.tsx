@@ -406,6 +406,7 @@ type LeadValues = {
   source: string;
   status: string;
   followUpDate: string;
+  interestedLomdaType: string;
 };
 
 /** טופס ליד: יצירה (ללא lead) או עריכה. */
@@ -436,6 +437,7 @@ function LeadForm({
     source: lead?.source ?? "",
     status: lead?.status ?? "",
     followUpDate: isoToDateInput(lead?.followUpDate),
+    interestedLomdaType: lead?.interestedLomdaType ?? "",
   });
   const save = useSubmit();
   const defs = useCustomFieldDefs("leads");
@@ -457,6 +459,7 @@ function LeadForm({
       source: values.source,
       status: values.status,
       followUpDate: dateInputToIso(values.followUpDate),
+      interestedLomdaType: emptyToNull(values.interestedLomdaType),
       customFields: customValuesToPayload(custom),
     };
     save.submit(async () => {
@@ -569,6 +572,10 @@ function LeadForm({
         <label>
           תאריך פולואפ
           <input type="date" value={values.followUpDate} onChange={set("followUpDate")} />
+        </label>
+        <label>
+          סוג לומדה מבוקש
+          <input value={values.interestedLomdaType} onChange={set("interestedLomdaType")} />
         </label>
         <CustomFieldInputs defs={defs.data ?? []} values={custom} onChange={setCustom} />
         <FormFooter busy={save.busy} error={save.error} saved={save.saved} onCancel={onCancel} />

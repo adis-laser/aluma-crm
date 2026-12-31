@@ -6,41 +6,62 @@ const STEP_SUBJECT: Record<1 | 2 | 3, string> = {
   3: "פנייה אחרונה במעקב",
 };
 
-const STEP_BODY: Record<1 | 2 | 3, string> = {
-  1: "פניתם אלינו לאחרונה, ורצינו לוודא שקיבלתם את כל המידע שצריך. נשמח לענות על כל שאלה ולהמשיך מכאן.",
-  2: "עדיין כאן בשבילכם - אם יש שאלות נוספות, או שתרצו שנתאם שיחה קצרה, אנחנו זמינים.",
-  3: "זו הפנייה האחרונה שלנו במעקב האוטומטי. אם זה עדיין רלוונטי עבורכם נשמח לשמוע מכם, ואם לא - אין צורך לעשות דבר.",
-};
+function stepBody(step: 1 | 2 | 3, lomdaType: string | undefined): string {
+  const about = lomdaType ? `לגבי <b>"${lomdaType}"</b> ` : "";
+  if (step === 1) return `פניתם אלינו לאחרונה ${about}, ורצינו לוודא שקיבלתם את כל המידע שצריך. נשמח לענות על כל שאלה ולהמשיך מכאן.`;
+  if (step === 2) return `עדיין כאן בשבילכם ${about}- אם יש שאלות נוספות, או שתרצו שנתאם שיחה קצרה, אנחנו זמינים.`;
+  return `זו הפנייה האחרונה שלנו במעקב האוטומטי ${about}. אם זה עדיין רלוונטי עבורכם נשמח לשמוע מכם, ואם לא - אין צורך לעשות דבר.`;
+}
+
+function stepDots(step: 1 | 2 | 3): string {
+  return [1, 2, 3]
+    .map(
+      (n) =>
+        `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px;` +
+        `background:${n === step ? "#2563eb" : "#dbe3ee"};"></span>`
+    )
+    .join("");
+}
 
 /**
- * תוכן מייל פולואפ אוטומטי ללידים (3 הודעות ברצף, כל יומיים) - נושא וגוף משתנים לפי השלב,
- * עיצוב כרטיס זהה לתזכורת החידוש, עם קישור "הפסקת שליחה" חובה בתחתית (ר' leadsWebhook.ts).
+ * תוכן מייל פולואפ אוטומטי ללידים (3 הודעות ברצף, כל יומיים) - נושא וגוף משתנים לפי השלב
+ * ולפי סוג הלומדה שהליד ביקש (אם ידוע), עם קישור "הפסקת שליחה" חובה בתחתית (ר' leadsWebhook.ts).
  */
 export function buildLeadFollowUpEmail(
-  lead: { companyName: string; contactName?: string },
+  lead: { companyName: string; contactName?: string; interestedLomdaType?: string },
   step: 1 | 2 | 3,
   unsubscribeUrl: string
 ): { subject: string; html: string; text: string } {
   const name = lead.contactName || lead.companyName;
   const greeting = `שלום ${name},`;
   const subject = STEP_SUBJECT[step];
-  const body = STEP_BODY[step];
+  const body = stepBody(step, lead.interestedLomdaType);
+  const interestBadge = lead.interestedLomdaType
+    ? `<div style="text-align:center;margin:0 0 20px;">` +
+      `<span style="display:inline-block;background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;` +
+      `border-radius:999px;padding:6px 16px;font-size:13px;font-weight:bold;">` +
+      `🎓 ${lead.interestedLomdaType}</span></div>`
+    : "";
   const html =
     `<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f6fb;padding:24px 0;">` +
-    `<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;` +
-    `box-shadow:0 1px 4px rgba(0,0,0,0.08);">` +
-    `<div style="background:#1e3a8a;padding:20px 24px;text-align:center;">` +
+    `<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;` +
+    `box-shadow:0 2px 10px rgba(30,58,138,0.1);">` +
+    `<div style="height:5px;background:linear-gradient(90deg,#2563eb,#60a5fa);"></div>` +
+    `<div style="background:#1e3a8a;padding:22px 24px 18px;text-align:center;">` +
     `<img src="${LOGO_URL}" alt="אלומה בטיחות ופיתוח הדרכות" width="140" style="display:inline-block;">` +
+    `<div style="margin-top:10px;">${stepDots(step)}` +
+    `<span style="color:#bfdbfe;font-size:11px;margin-right:8px;vertical-align:middle;">פנייה ${step} מתוך 3</span></div>` +
     `</div>` +
-    `<div style="padding:28px 24px;">` +
-    `<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.7;">${greeting}</p>` +
-    `<p style="margin:0 0 20px;color:#334155;font-size:15px;line-height:1.7;">${body}</p>` +
-    `<div style="text-align:center;margin:28px 0;">` +
+    `<div style="padding:30px 26px 24px;">` +
+    `${interestBadge}` +
+    `<p style="margin:0 0 14px;color:#1e293b;font-size:16px;font-weight:bold;">${greeting}</p>` +
+    `<p style="margin:0 0 22px;color:#334155;font-size:15px;line-height:1.75;">${body}</p>` +
+    `<div style="text-align:center;margin:28px 0 20px;">` +
     `<a href="mailto:service@hadrachot.co.il?subject=${encodeURIComponent(subject)}" ` +
-    `style="display:inline-block;padding:14px 32px;background-color:#2563eb;color:#ffffff;` +
-    `text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;font-family:Arial,sans-serif;">` +
-    `תחזרו אליי</a></div>` +
-    `<p style="margin:0;color:#64748b;font-size:13px;line-height:1.6;">אפשר גם פשוט להשיב למייל הזה.</p>` +
+    `style="display:inline-block;padding:14px 36px;background-color:#2563eb;color:#ffffff;` +
+    `text-decoration:none;border-radius:999px;font-weight:bold;font-size:15px;font-family:Arial,sans-serif;` +
+    `box-shadow:0 2px 6px rgba(37,99,235,0.35);">תחזרו אליי ←</a></div>` +
+    `<p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.6;text-align:center;">אפשר גם פשוט להשיב למייל הזה.</p>` +
     `</div>` +
     `<div style="background:#f8fafc;padding:18px 24px;text-align:center;border-top:1px solid #e2e8f0;">` +
     `<p style="margin:0;color:#475569;font-size:13px;">בברכה, <b>צוות אלומה</b></p>` +
@@ -50,6 +71,7 @@ export function buildLeadFollowUpEmail(
     `<p style="margin:10px 0 0;font-size:11px;">` +
     `<a href="${unsubscribeUrl}" style="color:#94a3b8;text-decoration:underline;">הפסקת קבלת הודעות מעקב אוטומטיות</a></p>` +
     `</div></div></div>`;
-  const text = `${greeting}\n${body}\n\nלתיאום, אפשר להשיב למייל זה.\n\nבברכה,\nצוות אלומה\n\nלהפסקת קבלת הודעות מעקב: ${unsubscribeUrl}`;
+  const plainBody = body.replace(/<\/?b>/g, "").replace("  ", " ");
+  const text = `${greeting}\n${plainBody}\n\nלתיאום, אפשר להשיב למייל זה.\n\nבברכה,\nצוות אלומה\n\nלהפסקת קבלת הודעות מעקב: ${unsubscribeUrl}`;
   return { subject, html, text };
 }
